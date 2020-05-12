@@ -38,3 +38,38 @@ mongodb-atlas-azure   M10, M20, M30, M40, M50, M200, M60, M80, M90   Atlas clust
 ```
 4. Create an Atlas cluster
 
+```
+cf create-service mongodb-atlas-azure M10 cf-big-toe -c '{"cluster":  {"providerSettings":  {"regionName": "US_EAST_2"} } }'
+Creating service instance cf-big-toe in org mongodb-testing / space jason as admin...
+OK
+
+Create in progress. Use 'cf services' or 'cf service cf-big-toe' to check operation status.
+```
+```
+➜  atlas-osb git:(master) ✗ cf service cf-big-toe
+Showing info of service cf-big-toe in org mongodb-testing / space jason as admin...
+
+name:             cf-big-toe
+service:          mongodb-atlas-azure
+tags:             
+plan:             M10
+description:      Atlas cluster hosted on "AZURE"
+documentation:    
+dashboard:        https://cloud.mongodb.com/v2/5eb5605b9048047417d7faf1#clusters/detail/efb648fc-f4af-4d82-a808
+service broker:   mongodb-atlas
+
+Showing status of last operation from service cf-big-toe...
+
+status:    create in progress
+message:   
+started:   2020-05-12T20:36:22Z
+updated:   2020-05-12T20:36:23Z
+
+There are no bound apps for this service.
+
+Upgrades are not supported by this broker.
+```
+
+5. Push your app
+
+6. Bind app
