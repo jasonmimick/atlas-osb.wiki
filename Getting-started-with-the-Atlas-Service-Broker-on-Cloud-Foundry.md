@@ -1,5 +1,4 @@
-# Getting started with the Atlas Service Broker on Cloud Foundry
-
+DRAFT - IN - PROGRESS - 
 1. Installing the service broker app
 
 By default, the broker will only listen on localhost (127.0.0.1) and port 4000.
