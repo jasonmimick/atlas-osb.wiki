@@ -4,6 +4,9 @@ Minimum Product Requirements for the Atlas Service Broker
 * Create a cluster
   * Single Region
   * Multiple Regions
+* Bind
+  * customer roles? db?
+  * whitelist ip?
 * Configure Backups
   * Ensure enable/disable is functional
 * Install broker into VMware/Cloud Foundry
