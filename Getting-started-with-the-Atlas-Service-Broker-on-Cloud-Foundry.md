@@ -73,3 +73,7 @@ Upgrades are not supported by this broker.
 5. Push your app
 
 6. Bind app
+
+# # Advanced
+
+* Customized plans provider-whitelist
