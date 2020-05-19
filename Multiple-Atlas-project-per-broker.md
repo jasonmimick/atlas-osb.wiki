@@ -60,10 +60,8 @@ cf create-service credhub default atlas-credhub -c ./my-custom-atlas-plans.json
 ```
 cf bind-service atlas-broker atlas-credhub
 
-5. When you call create-service, pass the plan name
+5. When you call create-service, pass the plan name, for example:
 
 ```
-cf create-service my-atlas M10-atlas-project-1-key
+cf create-service my-atlas M10-atlas-project-x-display-name
 ```
-
-6. Broker will parse out the project name from <plan>=<instance-size>-<cred-hub/project-name>, to look up the right credentials in VCAP_SERVICES - the key in the VCAP_SERVICE env var will be the same as the plan name, which is the special format convention
