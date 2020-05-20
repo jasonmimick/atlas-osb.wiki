@@ -77,3 +77,30 @@ cf bind-service atlas-broker atlas-credhub
 ```
 cf create-service my-atlas M10-atlas-project-x-display-name
 ```
+
+# # Org level apikey deployment with project generation
+
+The broker could support an "auto-project" mode as follows.
+Deploy the broker as usual with an Atlas api key with the Org Project Creator role.
+When provisioning a cluster, we use either the default cluster name (which is a generater UUID) or the `externalName` which can be passed in the create-service command.
+
+So for example, say you create a api key in Atlas Org A.
+then deploy the broker with this key & enable project generation for your broker instance.
+
+```bash
+cf create-service-broker atlas-broker <publickey>@<Atlas_ORG_ID> <privatekey> http://blahblah
+cf set-env BROKER_ENABLE_PROJECT_CREATION true
+```
+
+Then when you create an Atlas cluster like this
+```bash
+cf create-service atlas-broker my-plan my-atlas-cluster --externalName my-atlas-cluster`
+```
+
+- the broker will look for a group called "my-atlas-cluster" 
+- we can call GET /api/atlas/v1.0/groups/byName/{GROUP-NAME} to try and find the group.
+- If no project exists, then the broker will create a project called "my-atlas-cluster" with orgId set to the one used when creating the service broker.
+
+(see https://github.com/10gen/ops-manager-kubernetes/blob/63e72f57a99e9263ab7663b7fb43e5a30fc1bd64/pkg/controller/operator/groupshelper.go#L14))
+
+
