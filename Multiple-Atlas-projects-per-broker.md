@@ -71,6 +71,7 @@ cf create-service credhub default atlas-credhub -c ./my-custom-atlas-plans.json
 
 ```
 cf bind-service atlas-broker atlas-credhub
+```
 
 5. When you call create-service, pass the plan name, for example:
 
