@@ -1,22 +1,28 @@
-The broker is typically deployed with a single MongoDB Atlas programatic apikey. 
-This apikey is associated with an Atlas project. If you need to manage 
-Atlas clusters which span more than one Atlas project 
+The Atlas service broker is typically deployed with a  
+single MongoDB Atlas programatic apikey. This apikey is associated  
+with an Atlas project. If you need to manage Atlas clusters which span more than one Atlas project  
 then you have the following options:
 
-1. Register multiple broker instances. This is a lightweight way 
-to support multiple projects. Simple create an Atlas broker 
-instance in your environment named for and along with an 
-apikey for each project.
+1. Register multiple broker instances. This is a lightweight way to support multiple projects. Simple create an Atlas broker instance in your environment named for and along with an apikey for each project.
 
-2. Customize the plans offered by your broker instance. See [Adding apikeys to plans](#add-apikey-to-plan).
-
-Specific platform considerations documented - VMware Tanzu (credhub, VCAP_SERVICES) and Kubernetes (secrets, servicebinding)
+2. Customize the plans offered by your broker instance. See [Adding apikeys to plans](#adding-apikey-to-plan).
 
 ## Adding apikeys to plans
 
-Follow these steps to add a new Atlas project & apikey:
+When the Atlas service broker launches it first pulls down a complete catalog from the Atlas cloud which contains all the various offerings (one for each instance size and cloud provider, e.g. mongodb-atlas-aws-M40). This list of plans is then filtered through the broker whitelist file.
 
-(Follow 
+When the broker is configured to use multiple apikeys the plans will then be enhanced as follows:
+
+* Full catalog pulled from Atlas cloud
+* Catalog filtered through broker whitelist (only provider and sizes in whitelist are used)
+* For each provider (AWS, Azure, GCP)
+  * For each cluster size (M10,M20,...)
+    * For each Atlas project apikey
+      * Add a plan, e.g. "mongodb-atlas-azure-M10
+
+Specific platform considerations documented - VMware Tanzu (credhub, VCAP_SERVICES) and Kubernetes (secrets, servicebinding)
+
+Follow these steps to add a new Atlas project & apikey:
 
 If you haven't yet deployed a Cloud Foundry app running the actual broker or created an actual cf service-broker yet, see the [Getting started](https://github.com/jasonmimick/atlas-osb/wiki/Getting-started-with-the-Atlas-Service-Broker-on-Cloud-Foundry) guide for installation of the broker. 
 
