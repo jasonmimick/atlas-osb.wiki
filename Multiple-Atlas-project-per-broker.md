@@ -1,6 +1,12 @@
-The broker is typically deployed with a single MongoDB Atlas programatic apikey. This apikey is associated with an Atlas project. If you need to manage Atlas clusters which span more than one Atlas project then you have the following options:
+The broker is typically deployed with a single MongoDB Atlas programatic apikey. 
+This apikey is associated with an Atlas project. If you need to manage 
+Atlas clusters which span more than one Atlas project 
+then you have the following options:
 
-1. Register multiple broker instances. This is a lightweight way to support multiple projects. Simple create an Atlas broker instance in your environment named for and along with an apikey for each project.
+1. Register multiple broker instances. This is a lightweight way 
+to support multiple projects. Simple create an Atlas broker 
+instance in your environment named for and along with an 
+apikey for each project.
 
 2. Customize the plans offered by your broker instance. See [Adding apikeys to plans](#add-apikey-to-plan).
 
