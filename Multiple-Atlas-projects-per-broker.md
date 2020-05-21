@@ -17,8 +17,20 @@ When the broker is configured to use multiple apikeys the plans will then be enh
 * Catalog filtered through broker whitelist (only provider and sizes in whitelist are used)
 * For each provider (AWS, Azure, GCP)
   * For each cluster size (M10,M20,...)
+    * For each Atlas organization apikey
+      * For each project in the Atlas 
+        * Add a plan (provider,cluster-size,org,project) 
     * For each Atlas project apikey
-      * Add a plan, e.g. "mongodb-atlas-azure-M10-MyProject" (The display name is used here, see below)
+        * Add a plan (provider,cluster-size,org,project) 
+      
+#### Plan names
+
+Plans are uniquely defined by building a list of cloud providers and instance sizes filtered through a list allowed provider/sizes pairs. For each such pair and each Atlas project the broker will then create a `ServicePlan`.
+
+Plans are named according to the following convention:
+<provider>-<size>-<org>-<project>
+
+Add a plan, e.g. "mongodb-atlas-azure-M10-MyProject" (The display name is used here, see below)
 
 
 Follow these steps to add a new Atlas project & apikey:
@@ -72,6 +84,10 @@ cf create-service credhub default atlas-credhub -c ./my-custom-atlas-plans.json
 cf bind-service atlas-broker atlas-credhub --binding-name atlas-credhub
 ```
 
+cf bind-service atlas-broker atlas-credhub
+```
+>>>>>>> 6a97f26ea04af84d2e5ce5dfc72f31753f7f251e:Multiple-Atlas-projects-per-broker.md
+
 5. When you call create-service, pass the plan name, for example:
 
 ```bash
@@ -79,3 +95,10 @@ cf create-service my-atlas M10-atlas-project-x-display-name
 ```
 
 Now you're ready to 
+
+
+
+(see https://github.com/10gen/ops-manager-kubernetes/blob/63e72f57a99e9263ab7663b7fb43e5a30fc1bd64/pkg/controller/operator/groupshelper.go#L14))
+
+
+>>>>>>> 6a97f26ea04af84d2e5ce5dfc72f31753f7f251e:Multiple-Atlas-projects-per-broker.md
