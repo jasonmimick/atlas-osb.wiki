@@ -18,9 +18,8 @@ When the broker is configured to use multiple apikeys the plans will then be enh
 * For each provider (AWS, Azure, GCP)
   * For each cluster size (M10,M20,...)
     * For each Atlas project apikey
-      * Add a plan, e.g. "mongodb-atlas-azure-M10
+      * Add a plan, e.g. "mongodb-atlas-azure-M10-MyProject" (The display name is used here, see below)
 
-Specific platform considerations documented - VMware Tanzu (credhub, VCAP_SERVICES) and Kubernetes (secrets, servicebinding)
 
 Follow these steps to add a new Atlas project & apikey:
 
@@ -69,11 +68,14 @@ cf create-service credhub default atlas-credhub -c ./my-custom-atlas-plans.json
 
 4. Bind this credhub service instance to the broker
 
+```bash
+cf bind-service atlas-broker atlas-credhub --binding-name atlas-credhub
 ```
-cf bind-service atlas-broker atlas-credhub
 
 5. When you call create-service, pass the plan name, for example:
 
-```
+```bash
 cf create-service my-atlas M10-atlas-project-x-display-name
 ```
+
+Now you're ready to 
