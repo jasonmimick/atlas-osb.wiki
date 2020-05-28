@@ -5,27 +5,28 @@ then you have the following options:
 
 ```json
 {
-  "broker": {                          
-    "username": "admin",
-    "password": "admin"
-  },
-  "organizations" : [
-     "My Org 1" : {
-     "public_key": "CTWZPIFJ@5ea6d37fff972e2d63e7e520",
-     "api_key": "d7cf7772-fe56-4033-9a8d-1825432d51ef",
-    }
-  ],
-  "projects" : [
-      "5ea6d37fff972e2d63e7e520": {         
-        "public_key": "CTWZPIFJ",
-        "api_key": "d7cf7772-fe56-4033-9a8d-1825432d51ef",
-        "display_name": "test"              
+   "broker": {
+      "username": "admin",
+      "password": "admin"
+   },
+   "orgs": {
+      "5ea6d37fff972e2d63e7e520": {
+         "public_key": "CTWZPIFJ",
+         "api_key": "d7cf7772-fe56-4033-9a8d-1825432d51ef",
+         "display_name": "testOrg"
       }
-  ]
+   },
+   "projects": {
+      "5ea6d37fff972e2d63e7e520": {
+         "public_key": "CTWZPIFJ",
+         "api_key": "d7cf7772-fe56-4033-9a8d-1825432d51ef",
+         "display_name": "test"
+      }
+   }
 }
 ```
 
-1. Register multiple broker instances. This is a lightweight way to support multiple projects. Simple create an Atlas broker instance in your environment named for and along with an apikey for each project.
+1. Register multiple broker instances. This is a lightweight way to support multiple projects. Simply create an Atlas broker instance in your environment named for and along with an apikey for each project.
 
 2. Customize the plans offered by your broker instance. See [Adding apikeys to plans](#adding-apikey-to-plan).
 
@@ -36,7 +37,7 @@ When the Atlas service broker launches it first pulls down a complete catalog fr
 When the broker is configured to use multiple apikeys the plans will then be enhanced as follows:
 
 * Full catalog pulled from Atlas cloud
-* Catalog filtered through broker whitelist (only provider and sizes in whitelist are used)
+* Catalog filtered through broker whitelist (only provider and sizes in the whitelist are used)
 * For each provider (AWS, Azure, GCP)
   * For each cluster size (M10,M20,...)
     * For each Atlas organization apikey
