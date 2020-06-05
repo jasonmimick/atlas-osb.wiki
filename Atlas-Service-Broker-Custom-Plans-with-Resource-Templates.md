@@ -74,7 +74,9 @@ For example, a very simple plan to support
 
 * 1 db user
 
-Would look like:
+Would look like the following. Note child objects have references to parent objects; e.g.a Plan refers to it's Service and a Cluster references it's Project.
+
+### Reference Sample Basic Full Example
 
 ```yaml
 version: v1beta
