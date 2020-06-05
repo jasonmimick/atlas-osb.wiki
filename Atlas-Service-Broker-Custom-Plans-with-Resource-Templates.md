@@ -76,7 +76,55 @@ For example, a very simple plan to support
 
 Would look like:
 
-
+```yaml
+version: v1beta
+kind: Service
+name: 'My Atlas Service'
+description: 'My first Atlas service'
+---
+version: v1beta
+kind: Plan
+name: 'My Atlas Plan 1'
+description: 'The first plan, called "Plan 1"'
+service: [ 'My Atlas Service' ]
+---
+version: v1beta
+kind: Project
+name: 'Hello-Atlas-Broker'
+plan: 'My Atlas Plan 1'
+---
+version: v1beta
+kind: Cluster
+name: 'My Cluster'
+project: 'Hello-Atlas-Broker'
+clusterType: "REPLICASET",
+diskSizeGB: 100,
+groupId: {{ .Project.id }},
+labels: [],
+mongoDBMajorVersion": "4.2",
+name: {{ .Cluster.Name }},
+numShards: 1,
+providerSettings:
+  providerName: "AWS",
+  instanceSizeName: "M40",
+  regionName: "US_EAST_1"
+---
+version: v1beta
+kind: DatabaseUser
+name: 'app-db-user'
+database: 'appdb'
+project: 'Hello-Atlas-Broker'
+roles:
+- collection: 'collection-1'
+  db: 'appdb'
+  action: 'readWrite'
+---
+version: v1beta
+kind: IPWhitelist
+name: 'sample-ip-whitelist'
+ipAddress: 10.10.1.12
+project: 'Hello-Atlas-Broker'
+```
 
 ### Template Requirements:
 
