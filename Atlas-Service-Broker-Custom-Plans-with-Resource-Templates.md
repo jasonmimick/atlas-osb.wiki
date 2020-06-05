@@ -6,7 +6,9 @@ Since the broker does not support any resources other than clusters, users need 
 
 We propose adding the ability to manage arbitrary Atlas resources with the broker. This proposal would bring the broker inline with the design for other similar api-automation tools such as Terraform (templates), Kubernetes (yaml, Helm/kustomize), and Cloud Formation (templates). 
 
-The solution leverages the existing Altas api resources and allows users to define a reusable packages of related atlas resources. For example, consider an "Atlas Enterprise Starter" Package comprised of projects for Dev, Stage, and Prod, along with database clusters, apikeys, db-users, etc. This solution provides a simple way to define such a package in a standards-based and widely-adopted format comprised of json or yaml files. 
+The solution leverages the existing Altas api resources and allows users to define a reusable packages of related atlas resources. 
+
+For example, consider an "Atlas Enterprise Starter" Package comprised of projects for Dev, Stage, and Prod, along with database clusters, apikeys, db-users, etc. This solution provides a simple way to define such a package in a standards-based and widely-adopted format comprised of json or yaml files. 
 
 # Problem
 
