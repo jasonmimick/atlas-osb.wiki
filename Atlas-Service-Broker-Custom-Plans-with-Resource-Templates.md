@@ -1,12 +1,16 @@
 # Abstract
 
-Currently the broker uses only a single api key for configuration and only knows how to manage database clusters (NOTE:  And very basic database users with a `bind()` operation, giving default role `readWriteAnyDatabase`!). Real-world production scenarios require the ability to manage many other Atlas resources, such as projects, db-users, and ip-whitelists. Since the broker does not support any resources other than clusters, users need to resort to other methods. Thus making the broker difficult to use and severely hindering adoption. Solving this problem for the broker has the potential to make the broker vastly easier to use; the broker allows customers to set up a "local Atlas vending machine" inside their own private cloud-native environments (Kubernetes, Cloud Foundry, any containerized, etc...)
+Currently the broker uses only a single api key for configuration and only knows how to manage database clusters. Real-world production scenarios require the ability to manage many other Atlas resources, such as projects, db-users, and ip-whitelists. 
 
-We propose adding the ability to manage arbitrary Atlas resources with the broker. This proposal would bring the broker inline with the design for other similar api-automation tools such as Terraform (templates), Kubernetes (yaml, Helm/kustomize), and Cloud Formation (templates). The solution leverages the existing Altas api resources and allows users to define a reusable packages of related atlas resources. For example, consider an "Atlas Enterprise Starter" Package comprised of projects for Dev, Stage, and Prod, along with database clusters, apikeys, db-users, etc. This solution provides a simple way to define such a package in a standards-based and widely-adopted format comprised of json or yaml files. 
+Since the broker does not support any resources other than clusters, users need to resort to other methods. Thus making the broker difficult to use and severely hindering adoption. Solving this problem for the broker has the potential to make the broker vastly easier to use - allowing users to set up a "local Atlas vending machine" inside their own private cloud-native environments (Kubernetes, Cloud Foundry, any containerized, etc...)
+
+We propose adding the ability to manage arbitrary Atlas resources with the broker. This proposal would bring the broker inline with the design for other similar api-automation tools such as Terraform (templates), Kubernetes (yaml, Helm/kustomize), and Cloud Formation (templates). 
+
+The solution leverages the existing Altas api resources and allows users to define a reusable packages of related atlas resources. For example, consider an "Atlas Enterprise Starter" Package comprised of projects for Dev, Stage, and Prod, along with database clusters, apikeys, db-users, etc. This solution provides a simple way to define such a package in a standards-based and widely-adopted format comprised of json or yaml files. 
 
 # Problem
 
-Currently the Atlas Service Broker (broker) implements the [osbapi](https://github.com/openservicebrokerapi)  and builds a catalog consisting of a set of "services" each with “plans”. There is a service for each Atlas cloud provider (aws, gcp, azure) and then for each of those a plan for each Atlas cluster size (M10, M20, …).  
+The Atlas Service Broker (broker) implements the [osbapi](https://github.com/openservicebrokerapi)  and builds a catalog consisting of a set of "services" each with “plans”. There is a service for each Atlas cloud provider (aws, gcp, azure) and then for each of those a plan for each Atlas cluster size (M10, M20, …).  
 
 The broker also only supports a single api key, meaning users are limited to using the broker with existing Atlas projects (and database users, an ip whitelists, etc…).
 
@@ -16,30 +20,10 @@ Customers have requested the broker provide functionality to manage the addition
 
 ## Multiple API Key Support
 
-The broker will accept a json object containing authentication credentials. The format for this will be:
+1. The broker will accept a json/yaml object containing authentication credentials. The format for this will be:
 
-The broker allow:
-
-* Reading from environment variable
-
-* Reading path from environment variable and loading from file
-
-* Reading from Cloud Foundry VCAP_SERVICES to support CredHub integration
-
-* Support reading from Kubernetes Secrets
-
-* Future: vault support
-1. The broker will support loading a set of Atlas apikeys from a json/yaml object. 
-
-    1. Read string from env variable BROKER_APIKEYS
-
-    2. Read path from BROKER_APIKEYS to file
-
-2. The format of the apikeys object is as follows:
-
-<table>
-  <tr>
-    <td>bindingName: 'Main-Creds'
+```yaml
+bindingName: 'Main-Creds'
 broker:
   username: 'admin'
   password: 'admin' 
@@ -55,24 +39,26 @@ orgs:
 - public_key: '12345@abcdef'
   api_key: '12345'
   display_name: 'the org 1 key'
-</td>
-  </tr>
-</table>
+```
 
+2. The broker allow:
+
+* Reading a string from environment variable  BROKER_APIKEYS
+* Reading path from environment variable BROKER_APIKEYS and loading from file
+* Reading from Cloud Foundry VCAP_SERVICES to support CredHub integration
+* Support reading from Kubernetes Secrets
+* Future: vault support
 
 3. The broker will allow selection of appropriate apikey during service provisioning based on the [plan metadata](#bookmark=id.95b2px8bzos8) or the --key command line parameter
 
-    3. --key = <name> and then lookup in all the projects/orgs for that name
+* Service.Plan names map to template (see below)
+* --key = <name> and then lookup in all the projects/orgs for that name
 
 4. Multiple apikey support can be turned off and on.
 
 * An environment flag BROKER_ENABLE_AUTOPLANSFROMPROJECTS
-
 * Default to FALSE
-
-* Requires restart to detect chan or something, so we can turn off that feature (the feature to generate the plans) - if this isn't enabled then allow passing project parameter or just use the default key in the credhub json (edited) 
-
-
+* Requires restart to detect change, so we can turn off that feature (the feature to generate the plans) - if this isn't enabled then allow passing project parameter or just use the default key in the credhub json (edited) 
 
 ## Multiple Atlas Resource Support
 
@@ -109,12 +95,23 @@ For example, a template can create a project and a cluster. Since the Atlas api 
 The broker needs to:
 
 * Reading json template files mounted into the broker runtime at deployment-time
-
-* Json-template are "extended" Atlas resource objects. Extended here, means for all the child resources (“links”) we can embed the data needed to POST each of the child objects into a new “data” node. See sample below. Ise go-template “${variable_names}”
-
+* **TODO** UPDATE THIS - WE"RE USING THE TYPES FROM GO CLIENT, so that defined the json/yaml schema for each resource Json-template are "extended" Atlas resource objects. Extended here, means for all the child resources (“links”) we can embed the data needed to POST each of the child objects into a new “data” node. See sample below. Use go-template “${variable_names}”
 * Allow reading apikeys and group/org ids from the "CredHub" multi-apikey support.
-
 * Add metadata to the json template to map into new "services" with “plans” - One plan is like a full project json with the child cluster and ipwhitelist.
+
+#### Template discovery:
+
+The broker should support reading templates directly from Linux environment variables. 
+
+* The broker will scan through all the defined env vars for the prefix "ATLAS_BROKER_TEMPLATE_*". Then attempt to parse the value of the variable as a template.
+* Support the above, but instead reading the path to a file mounted into the broker container.
+* Support a default directory to load templates from "ATLAS_BROKER_TEMPLATEDIR"
+* Support uri-format paths, e.g. [http://my-stuff/my-atlas-template.json](http://my-stuff/my-atlas-template.json) or github
+* Include loaded templates with INFO level and also full json payload logging to broker logs (to help debugging).
+
+    * Always reload templates on startup (restart to deploy new templates)
+
+
 
 #### Other features:
 
@@ -131,7 +128,6 @@ call(‘[/groups/byName/{clusterName}](https://docs.atlas.mongodb.com/reference/
 #### Notes
 
 * We can use user provided service for the cf broker deployment to mount the plans into the broker runtime. For k8s we can just mount configmap
-
 * Need to set env var for finding templates, we should support github/http/s3 urls for the templates too - then customers can use central ci/cd very easy.
 
 #### Open Questions
@@ -144,27 +140,20 @@ call(‘[/groups/byName/{clusterName}](https://docs.atlas.mongodb.com/reference/
 
 * Merge in "CredHub" and muti-apikey property files into template for Org Ids
 
-# Design
 
+### Atlas Service Broker Resource Template Specifications
 
+The following types are supported for loading from multiple or a single yaml or json objects.
 
-## Templates
-
-* Template format and schema. Support loading resources from multiple yaml or json objects. The following types are supported.
-
-	Note these types are derived from the following specifications:
+Note these types are derived from the following specifications:
 
 * [Open Service Broker API](https://github.com/openservicebrokerapi/servicebroker)
-
 * [MongoDB Atlas API](https://docs.atlas.mongodb.com/api/)
-
 * [MongoDB Atlas Go client](https://github.com/mongodb/go-client-mongodb-atlas)
 
-	The atlas go client will be used for this new functionality.
+#### Supported Resources
 
-### Supported Resources
-
-#### Service
+##### Service
 
 This represents an Open Service Broker [service offering](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#service-offering-object) (NOTE:  https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#service-offering-object)
 
@@ -192,7 +181,7 @@ This represents an Open Service Broker [service offering](https://github.com/ope
 </table>
 
 
-#### Plan
+##### Plan
 
 This represents an Open Service Broker [plan](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#service-plan-object) (NOTE:  https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#service-offering-object)
 
@@ -216,7 +205,7 @@ This represents an Open Service Broker [plan](https://github.com/openservicebrok
 </table>
 
 
-#### Project
+##### Project
 
 An Atlas [project](https://docs.atlas.mongodb.com/reference/api/projects/) (NOTE:  https://docs.atlas.mongodb.com/reference/api/projects/). Requires an organization id or valid context from apikey.
 
@@ -240,7 +229,7 @@ An Atlas [project](https://docs.atlas.mongodb.com/reference/api/projects/) (NOTE
 </table>
 
 
-#### Cluster
+##### Cluster
 
 An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-one/#example-request) (NOTE:  https://docs.atlas.mongodb.com/reference/api/clusters-create-one/#example-request).
 
@@ -314,7 +303,7 @@ An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-
 </table>
 
 
-#### Custom DB Role
+##### Custom DB Role
 
 <table>
   <tr>
@@ -336,7 +325,7 @@ An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-
 </table>
 
 
-#### Database User
+##### Database User
 
 <table>
   <tr>
@@ -378,7 +367,7 @@ An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-
 </table>
 
 
-#### Project IP Whiltelist
+##### Project IP Whiltelist
 
 <table>
   <tr>
@@ -407,22 +396,4 @@ An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-
   </tr>
 </table>
 
-
-### Template discovery:
-
-    * Load from environment variable
-
-The broker should support reading templates directly from Linux environment variables. 
-
-1. The broker will scan through all the defined env vars for the prefix "ATLAS_BROKER_TEMPLATE_*". Then attempt to parse the value of the variable as a template.
-
-2. Support the above, but instead reading the path to a file mounted into the broker container.
-
-3. Support a default directory to load templates from "ATLAS_BROKER_TEMPLATEDIR"
-
-4. Support uri-format paths, e.g. [http://my-stuff/my-atlas-template.json](http://my-stuff/my-atlas-template.json) or github
-
-    * Include loaded templates with INFO level and also full json payload logging to broker logs (to help debugging).
-
-    * Always reload templates on startup (restart to deploy new templates)
 
