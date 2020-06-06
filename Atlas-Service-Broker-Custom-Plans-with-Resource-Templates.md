@@ -1,14 +1,15 @@
 # Abstract
 
-Currently the broker uses only a single api key for configuration and only knows how to manage database clusters. Real-world production scenarios require the ability to manage many other Atlas resources, such as projects, db-users, and ip-whitelists. 
+Real-world production scenarios require the ability to manage many types of MongoDB Atlas resources, such as projects, db-users, and ip-whitelists along with multiple Atlas credentials (apikeys). 
 
-Since the broker does not support any resources other than clusters, users need to resort to other methods. Thus making the broker difficult to use and severely hindering adoption. Solving this problem for the broker has the potential to make the broker vastly easier to use - allowing users to set up a "local Atlas vending machine" inside their own private cloud-native environments (Kubernetes, Cloud Foundry, any containerized, etc...)
+Since the broker does not support any resources other than clusters, very basic db-user, and only a single apikey, users need to resort to other methods. This makes the broker difficult to use and severely hinders adoption. Removing these limitations opens up a wide variety of use-cases.
 
-We propose adding the ability to manage arbitrary Atlas resources with the broker. This proposal would bring the broker inline with the design for other similar api-automation tools such as Terraform (templates), Kubernetes (yaml, Helm/kustomize), and Cloud Formation (templates). 
+We propose adding the ability to manage arbitrary Atlas resources with the broker. This design brings the broker inline with other similar api-automation tools such as Terraform (templates), Kubernetes (yaml, Helm/kustomize), and Cloud Formation (templates). 
 
-The solution leverages the existing Altas api resources and allows users to define a reusable packages of related atlas resources. 
+The solution leverages the existing Altas api resources and allows users to define a reusable packages of related Atlas resources. Cluster administrators can define their own "marketplace" services and plans consisting of any set of Atlas resources. By 
+"marketplace", we specifically mean the open service broker [catalog](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#catalog-management).
 
-For example, consider an "Atlas Enterprise Starter" Package comprised of projects for Dev, Stage, and Prod, along with database clusters, apikeys, db-users, etc. This solution provides a simple way to define such a package in a standards-based and widely-adopted format comprised of json or yaml files. 
+For example, consider an "Atlas Enterprise Starter" Package comprised of projects for Dev, Stage, and Prod, along with database clusters, apikeys, db-users, etc. This solution provides a simple way to define such a package in a standards-based and widely-adopted format comprised of json or yaml files and templates. 
 
 # Problem
 
@@ -45,13 +46,13 @@ orgs:
 
 2. The broker allow:
 
-* Reading a string from environment variable  BROKER_APIKEYS
-* Reading path from environment variable BROKER_APIKEYS and loading from file
+* Reading keys as a string from the `BROKER_APIKEYS` environment variable 
+* Reading path from the `BROKER_APIKEYS` environment variable and then loading from file
 * Reading from Cloud Foundry VCAP_SERVICES to support CredHub integration
 * Support reading from Kubernetes Secrets
 * Future: vault support
 
-3. The broker will allow selection of appropriate apikey during service provisioning based on the [plan metadata](#bookmark=id.95b2px8bzos8) or the --key command line parameter
+1. The broker will allow selection of appropriate apikey during service provisioning based on the [plan metadata](#bookmark=id.95b2px8bzos8) or the --key command line parameter
 
 * Service.Plan names map to template (see below)
 * --key = <name> and then lookup in all the projects/orgs for that name
@@ -357,6 +358,8 @@ An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-
 
 ##### Custom DB Role
 
+[custom_db_role](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/custom_db_roles.go)
+
 <table>
   <tr>
     <td>Field Name</td>
@@ -378,6 +381,8 @@ An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-
 
 
 ##### Database User
+
+[database_users](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/database_users.go)
 
 <table>
   <tr>
@@ -419,7 +424,9 @@ An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-
 </table>
 
 
-##### Project IP Whiltelist
+##### Project IP Whitelist
+
+[project_ip_whitelist](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/project_ip_whitelist.go)
 
 <table>
   <tr>
