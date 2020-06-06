@@ -197,9 +197,7 @@ Note these types are derived from the following specifications:
 * [MongoDB Atlas API](https://docs.atlas.mongodb.com/api/)
 * [MongoDB Atlas Go client](https://github.com/mongodb/go-client-mongodb-atlas)
 
-#### Supported Resources
-
-##### APIKey
+#### ApiKey
 
 <table>
   <tr>
@@ -221,7 +219,7 @@ Note these types are derived from the following specifications:
 </table>
 
 
-##### Service
+#### Service
 
 This represents an Open Service Broker [service offering](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#service-offering-object) (NOTE:  https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#service-offering-object)
 
@@ -243,7 +241,7 @@ This represents an Open Service Broker [service offering](https://github.com/ope
 
 
 
-##### Plan
+#### Plan
 
 This represents an Open Service Broker [plan](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#service-plan-object) (NOTE:  https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#service-offering-object)
 
@@ -267,7 +265,7 @@ This represents an Open Service Broker [plan](https://github.com/openservicebrok
 </table>
 
 
-##### Project
+#### Project
 
 An Atlas [project](https://docs.atlas.mongodb.com/reference/api/projects/) (NOTE:  https://docs.atlas.mongodb.com/reference/api/projects/). Requires an organization id or valid context from apikey.
 
@@ -291,7 +289,7 @@ An Atlas [project](https://docs.atlas.mongodb.com/reference/api/projects/) (NOTE
 </table>
 
 
-##### Cluster
+#### Cluster
 
 An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-one/#example-request) (NOTE:  https://docs.atlas.mongodb.com/reference/api/clusters-create-one/#example-request).
 
@@ -365,7 +363,7 @@ An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-
 </table>
 
 
-##### Custom DB Role
+#### Custom DB Role
 
 [custom_db_role](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/custom_db_roles.go)
 
@@ -389,7 +387,7 @@ An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-
 </table>
 
 
-##### Database User
+#### Database User
 
 [database_users](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/database_users.go)
 
@@ -433,7 +431,7 @@ An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-
 </table>
 
 
-##### Project IP Whitelist
+#### Project IP Whitelist
 
 [project_ip_whitelist](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/project_ip_whitelist.go)
 
@@ -464,7 +462,7 @@ An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-
   </tr>
 </table>
 
-#### Other features - for future:
+## Other features - for future:
 
 Parking lot for future features.
 
