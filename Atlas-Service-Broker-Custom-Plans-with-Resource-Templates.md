@@ -67,7 +67,7 @@ orgs:
     
     The broker will support a feature to dynmically create a set of plans for each project discovered through the set of loaded apikeys. This feature is designed to make it simple for a typical use-case where you don't need advanced resource management and instead need a simple way to let users create clusters in a fixed set of Atlas projects.
 
-   1. An environment flag BROKER_ENABLE_AUTOPLANSFROMPROJECTS, Default to false.
+   1. An environment flag `BROKER_ENABLE_AUTOPLANSFROMPROJECTS`, Default to false.
    2. Requires restart to detect change, so we can turn off that feature (the feature to generate the plans)
    3. [TODO] Document the format of the plan names, for example
 
@@ -153,7 +153,7 @@ project: 'Hello-Atlas-Broker'
    
 2. The broker should support reading templates directly from Linux environment variables. 
 
-    1. Support a default directory to load templates from "ATLAS_BROKER_TEMPLATEDIR"
+    1. Support a default directory to load templates from `ATLAS_BROKER_TEMPLATEDIR`
     2. Support uri-format paths, e.g. [http://my-stuff/my-atlas-template.json](http://my-stuff/my-atlas-template.json) or github
 
 3. Include loaded templates with INFO level and also full json payload logging to broker logs (to help debugging).
@@ -166,15 +166,15 @@ project: 'Hello-Atlas-Broker'
 
 7. Support ability to reference runtime-generated properties from parent resources. There should be a local context available to templates which is dynamically updated during service management.
 
-> For example, a template can create a project and a cluster. Since the Atlas api calls need the groupId from the new project we can use some template syntax to refer, like some function, e.g. ${parent.id} where parent is a reference from any child object to its parent. 
+> For example, a template can create a project and a cluster. Since the Atlas api calls need the groupId from the new project we can use some template syntax to refer to the new `groupId`. In the cluster we can set `projectId` to `{{ .Project.id }}`. 
 
-8. Provide a set of common resource yaml/json samples and templates.
+1. Provide a set of common resource yaml/json samples and templates.
 
-9. Allow reading apikeys and group/org ids from the "CredHub" multi-apikey support
+2. Allow reading apikeys and group/org ids from the "CredHub" multi-apikey support
 
-10. Allow reading apikey from a yaml/json file with a resource definition.
+3.  Allow reading apikey from a yaml/json file with a resource definition.
 
-11. Support a `--dry-run` flag whenever processing a provision, update, or delete operation on a custom plan. Default is `false`. Include pre & post template processing in logging output.
+4.  Support a `--dry-run` flag whenever processing a provision, update, or delete operation on a custom plan. Default is `false`. Include pre & post template processing in logging output.
 
   
 #### Implementation Notes
@@ -475,8 +475,10 @@ For example,
 Something like this, ability to put a function call in the template to call an api endpoint and then a json expression - just like doc validator, mql.
 
 ```
-call(‘[/groups/byName/{clusterName}](https://docs.atlas.mongodb.com/reference/api/project-get-one-by-name/)’, { "clusterCount" : { “$lte” : 2 } )
+call('/groups/byName/{clusterName}', { "clusterCount" : { “$lte” : 2 } } )
 ```
+
+where `/groups/byName` is a direct reference to the Atlas API endpoint, (https://docs.atlas.mongodb.com/reference/api/project-get-one-by-name/).
 
 * Add support for _dynamic_ plan's. Create a new plan which can make new plans. Users then submit their entire resolved template when they call `cf create service`.
 
