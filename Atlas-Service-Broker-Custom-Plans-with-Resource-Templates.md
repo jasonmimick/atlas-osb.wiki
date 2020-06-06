@@ -52,7 +52,7 @@ orgs:
 * Support reading from Kubernetes Secrets
 * Future: vault support
 
-1. The broker will allow selection of appropriate apikey during service provisioning based on the [plan metadata](#bookmark=id.95b2px8bzos8) or the --key command line parameter
+3. The broker will allow selection of appropriate apikey during service provisioning based on the [plan metadata](#bookmark=id.95b2px8bzos8) or the --key command line parameter
 
 * Service.Plan names map to template (see below)
 * --key = <name> and then lookup in all the projects/orgs for that name
@@ -91,7 +91,7 @@ version: v1beta
 kind: Plan
 name: 'My Atlas Plan 1'
 description: 'The first plan, called "Plan 1"'
-service: [ 'My Atlas Service' ]
+service: 'My Atlas Service'
 ---
 version: v1beta
 kind: Project
@@ -148,8 +148,8 @@ For example, a template can create a project and a cluster. Since the Atlas api 
 The broker needs to:
 
 * Reading json template files mounted into the broker runtime at deployment-time
-* **TODO** UPDATE THIS - WE"RE USING THE TYPES FROM GO CLIENT, so that defined the json/yaml schema for each resource Json-template are "extended" Atlas resource objects. Extended here, means for all the child resources (“links”) we can embed the data needed to POST each of the child objects into a new “data” node. See sample below. Use go-template “${variable_names}”
-* Allow reading apikeys and group/org ids from the "CredHub" multi-apikey support.
+* Allow reading apikeys and group/org ids from the "CredHub" multi-apikey support
+* Allow reading apikey from a yaml/json file with a resource definition.
 * Add metadata to the json template to map into new "services" with “plans” - One plan is like a full project json with the child cluster and ipwhitelist.
 
 #### Template discovery:
@@ -206,6 +206,28 @@ Note these types are derived from the following specifications:
 
 #### Supported Resources
 
+##### APIKey
+
+<table>
+  <tr>
+    <td>Field Name</td>
+    <td>Value description</td>
+  </tr>
+  <tr>
+    <td>name</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>publicKey</td>
+    <td>Atlas Public API @ Atlas Project ID</td>
+  </tr>
+  <tr>
+    <td>privateKey</td>
+    <td>Description</td>
+  </tr>
+</table>
+
+
 ##### Service
 
 This represents an Open Service Broker [service offering](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#service-offering-object) (NOTE:  https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#service-offering-object)
@@ -223,15 +245,9 @@ This represents an Open Service Broker [service offering](https://github.com/ope
     <td>description</td>
     <td>Description</td>
   </tr>
-  <tr>
-    <td>tags</td>
-    <td>Array of string values</td>
-  </tr>
-  <tr>
-    <td>plans</td>
-    <td>Array of Plan objects</td>
-  </tr>
+  
 </table>
+
 
 
 ##### Plan
