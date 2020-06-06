@@ -23,6 +23,8 @@ Customers have requested the broker provide functionality to manage the addition
 
 ## Multiple API Key Support
 
+There are the requirements for supporting multiple apikeys.
+
 1. The broker will accept a json/yaml object containing authentication credentials. The format for this will be:
 
 ```yaml
@@ -44,40 +46,47 @@ orgs:
   display_name: 'the org 1 key'
 ```
 
-2. The broker allow:
+2. Reading keys as a string from the `BROKER_APIKEYS` environment variable.
 
-* Reading keys as a string from the `BROKER_APIKEYS` environment variable 
-* Reading path from the `BROKER_APIKEYS` environment variable and then loading from file
-* Reading from Cloud Foundry VCAP_SERVICES to support CredHub integration
-* Support reading from Kubernetes Secrets
-* Future: vault support
+3. Reading path from the `BROKER_APIKEYS` environment variable and then loading from file.
 
-3. The broker will allow selection of appropriate apikey during service provisioning based on the [plan metadata](#bookmark=id.95b2px8bzos8) or the --key command line parameter
+4. Reading from Cloud Foundry VCAP_SERVICES to support CredHub integration.
 
-* Service.Plan names map to template (see below)
-* --key = <name> and then lookup in all the projects/orgs for that name
+5. Support reading from Kubernetes Secrets.
 
-4. Multiple apikey support can be turned off and on.
+6. The broker will allow selection of appropriate apikey during plan provisioning as follows:
+  
+   1. The first `ApiKey` resource found, if any.
+   2. The apikey found from loaded keys whose `name` matches the first, if any, `Project` resource found in the plan.  
+   3. If a parameter called `key` is found (with some value _value1_), then return the loaded apikey, if any, whose `name` matches _value1_.
+   4. If parameters called `public_key` and `api_key` are found, then try to use those.
+   5. Else, log error message
 
-* An environment flag BROKER_ENABLE_AUTOPLANSFROMPROJECTS
-* Default to FALSE
-* Requires restart to detect change, so we can turn off that feature (the feature to generate the plans) - if this isn't enabled then allow passing project parameter or just use the default key in the credhub json (edited) 
+7. Multiple apikey support can be turned off and on.
+8. The broker will support auto-generating plans from projects.
+    
+    The broker will support a feature to dynmically create a set of plans for each project discovered through the set of loaded apikeys. This feature is designed to make it simple for a typical use-case where you don't need advanced resource management and instead need a simple way to let users create clusters in a fixed set of Atlas projects.
+
+   1. An environment flag BROKER_ENABLE_AUTOPLANSFROMPROJECTS, Default to false.
+   2. Requires restart to detect change, so we can turn off that feature (the feature to generate the plans)
+   3. [TODO] Document the format of the plan names, for example
+
+    `MyProjectA-M10` where the format is `<PROJECT_NAME>_<CLUSTER_SIZE>`
+
+
 
 ## Multiple Atlas Resource Support
 
 Providing support for all the myriad of combinations of Atlas resources and arbitrary validation logic is not possible with the current broker "service"/”plan” design. We propose an additional way to define new “services” and “plans” which represent arbitrary Atlas resource objects (object graphs) by leveraging the declarative design of the Atlas API and JSON templates.
 
-For example, a very simple plan to support
+For example, a typical full plan to support
 
-* 1 project
+1. 1 project
+2. 1 3-node replica set
+3. 1 ip whitelist
+4. 1 db user
 
-* 1 3-node replica set
-
-* 1 ip whitelist
-
-* 1 db user
-
-Would look like the following. Note child objects have references to parent objects; e.g.a Plan refers to it's Service and a Cluster references it's Project.
+would have the following structure.
 
 ### Reference Sample Basic Full Example
 
@@ -106,7 +115,7 @@ clusterType: "REPLICASET",
 diskSizeGB: 100,
 groupId: {{ .Project.id }},
 labels: [],
-mongoDBMajorVersion": "4.2",
+mongoDBMajorVersion: "4.2",
 name: {{ .Cluster.Name }},
 numShards: 1,
 providerSettings:
@@ -131,67 +140,51 @@ ipAddress: 10.10.1.12
 project: 'Hello-Atlas-Broker'
 ```
 
-### Template Requirements:
+#### Conventions
 
-#### MVP/Beta
+* Each object contains a `version`, `kind`, and `name` attribute.
+* The `name` of an object is unique for each `kind` of Atlas resource.
+* Child objects have references to parent objects. For example,`Plan` refers to it's `Service`'s name with it's `service` key and a `Cluster` references it's `Project` with the `project` key.
+  
+  
+### Requirements
 
-* Support json object "values" file and merge into go-template ${var} style replacement
+1. Support yaml/json loading resource object templates from files mounted into the broker runtime at deployment-time.
+   
+2. The broker should support reading templates directly from Linux environment variables. 
 
-* Support ability to reference runtime-generated properties from parent resources.
+    1. Support a default directory to load templates from "ATLAS_BROKER_TEMPLATEDIR"
+    2. Support uri-format paths, e.g. [http://my-stuff/my-atlas-template.json](http://my-stuff/my-atlas-template.json) or github
 
-For example, a template can create a project and a cluster. Since the Atlas api calls need the groupId from the new project we can use some template syntax to refer, like some function, e.g. ${parent.id} where parent is a reference from any child object to its parent.
+3. Include loaded templates with INFO level and also full json payload logging to broker logs (to help debugging).
 
-* Build a set of common templates as samples and provide JSON schema docs for these. This may allow integration with other 3rd party automation tools.
+4. Always reload templates on startup (restart to deploy new templates)
 
-* Check how to fold bind into this - make sure we connect to the right default database
+5. Template shoud be standard go-templates and support typical values/variable style replacements.
 
-The broker needs to:
+6. Users should be able to specify template parameters during service provisioning or update.
 
-* Reading json template files mounted into the broker runtime at deployment-time
-* Allow reading apikeys and group/org ids from the "CredHub" multi-apikey support
-* Allow reading apikey from a yaml/json file with a resource definition.
-* Add metadata to the json template to map into new "services" with “plans” - One plan is like a full project json with the child cluster and ipwhitelist.
+7. Support ability to reference runtime-generated properties from parent resources. There should be a local context available to templates which is dynamically updated during service management.
 
-#### Template discovery:
+> For example, a template can create a project and a cluster. Since the Atlas api calls need the groupId from the new project we can use some template syntax to refer, like some function, e.g. ${parent.id} where parent is a reference from any child object to its parent. 
 
-The broker should support reading templates directly from Linux environment variables. 
+8. Provide a set of common resource yaml/json samples and templates.
 
-* The broker will scan through all the defined env vars for the prefix "ATLAS_BROKER_TEMPLATE_*". Then attempt to parse the value of the variable as a template.
-* Support the above, but instead reading the path to a file mounted into the broker container.
-* Support a default directory to load templates from "ATLAS_BROKER_TEMPLATEDIR"
-* Support uri-format paths, e.g. [http://my-stuff/my-atlas-template.json](http://my-stuff/my-atlas-template.json) or github
-* Include loaded templates with INFO level and also full json payload logging to broker logs (to help debugging).
+9. Allow reading apikeys and group/org ids from the "CredHub" multi-apikey support
 
-    * Always reload templates on startup (restart to deploy new templates)
+10. Allow reading apikey from a yaml/json file with a resource definition.
 
+11. Support a `--dry-run` flag whenever processing a provision, update, or delete operation on a custom plan. Default is `false`. Include pre & post template processing in logging output.
 
+  
+#### Implementation Notes
 
-#### Other features:
-
-* Support some kind of ability to define rules which should be applied whenever a user tries to manipulate an object. If we consider each resource as a full json document, then this could be supported with "document validation rules".
-
-For example, 
-
-Something like this, ability to put a function call in the template to call an api endpoint and then a json expression - just like doc validator, mql.
-
-```
-call(‘[/groups/byName/{clusterName}](https://docs.atlas.mongodb.com/reference/api/project-get-one-by-name/)’, { "clusterCount" : { “$lte” : 2 } )
-```
-
-#### Notes
-
-* We can use user provided service for the cf broker deployment to mount the plans into the broker runtime. For k8s we can just mount configmap
-* Need to set env var for finding templates, we should support github/http/s3 urls for the templates too - then customers can use central ci/cd very easy.
-
+* We can use [user provided services](https://docs.cloudfoundry.org/devguide/services/using-vol-services.html) for the cf broker deployment to mount the plans into the broker runtime.
+* For k8s we can just mount configmap
+  
 #### Open Questions
 
-* Feasibility for code to crawl template and call each endpoint, handling errors. 
-
-* Do we now need a "reconciliation loop" in the broker? - no; because the broker is not an “operator” we aren’t guaranteeing that the state of the object graph for a plan is fixed. But you should be able to run [update service instance](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#updating-a-service-instance)
-
-* How to deal with osb bind call? Need to map the DB User and IP Whitelist resource (maybe others) to the bind [Credential](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#types-of-binding) concept
-
-* Merge in "CredHub" and muti-apikey property files into template for Org Ids
+1. How to deal with osb bind call? Need to map the DB User and IP Whitelist resource (maybe others) to the bind [Credential](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#types-of-binding) concept
 
 
 ### Atlas Service Broker Resource Template Specifications
@@ -471,4 +464,20 @@ An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-
   </tr>
 </table>
 
+#### Other features - for future:
 
+Parking lot for future features.
+
+* Support some kind of ability to define rules which should be applied whenever a user tries to manipulate an object. If we consider each resource as a full json document, then this could be supported with "document validation rules".
+
+For example, 
+
+Something like this, ability to put a function call in the template to call an api endpoint and then a json expression - just like doc validator, mql.
+
+```
+call(‘[/groups/byName/{clusterName}](https://docs.atlas.mongodb.com/reference/api/project-get-one-by-name/)’, { "clusterCount" : { “$lte” : 2 } )
+```
+
+* Add support for _dynamic_ plan's. Create a new plan which can make new plans. Users then submit their entire resolved template when they call `cf create service`.
+
+* Add support to read apikeys from Vault, other crypto-key managers
