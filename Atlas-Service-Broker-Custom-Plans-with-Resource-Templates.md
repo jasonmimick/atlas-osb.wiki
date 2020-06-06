@@ -168,13 +168,13 @@ project: 'Hello-Atlas-Broker'
 
 > For example, a template can create a project and a cluster. Since the Atlas api calls need the groupId from the new project we can use some template syntax to refer to the new `groupId`. In the cluster we can set `projectId` to `{{ .Project.id }}`. 
 
-1. Provide a set of common resource yaml/json samples and templates.
+8. Provide a set of common resource yaml/json samples and templates.
 
-2. Allow reading apikeys and group/org ids from the "CredHub" multi-apikey support
+9. Allow reading apikeys and group/org ids from the "CredHub" multi-apikey support
 
-3.  Allow reading apikey from a yaml/json file with a resource definition.
+10.  Allow reading apikey from a yaml/json file with a resource definition.
 
-4.  Support a `--dry-run` flag whenever processing a provision, update, or delete operation on a custom plan. Default is `false`. Include pre & post template processing in logging output.
+11.  Support a `--dry-run` flag whenever processing a provision, update, or delete operation on a custom plan. Default is `false`. Include pre & post template processing in logging output.
 
   
 #### Implementation Notes
