@@ -36,10 +36,10 @@ projects:
 - public_key: '12345@abcdef'
   api_key: '12345'
   display_name: 'the first key'
-  name: 'first-key’
+  name: 'first-key'
 - public_key: '12345@abcdef'
   api_key: '12345'
-  display_name: 'the 2nd key'         // name defaults to "the-2nd-key’
+  display_name: 'the 2nd key'         
 orgs:
 - public_key: '12345@abcdef'
   api_key: '12345'
