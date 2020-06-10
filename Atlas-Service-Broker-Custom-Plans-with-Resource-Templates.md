@@ -13,7 +13,7 @@ For example, consider an "Atlas Enterprise Starter" Package comprised of project
 
 # Problem
 
-The Atlas Service Broker (broker) implements the [osbapi](https://github.com/openservicebrokerapi)  and builds a catalog consisting of a set of "services" each with “plans”. There is a service for each Atlas cloud provider (aws, gcp, azure) and then for each of those a plan for each Atlas cluster size (M10, M20, …).  
+The Atlas Service Broker (broker) implements the [osbapi](https://github.com/openservicebrokerapi) and, so, builds a catalog consisting of a set of "services" each with “plans”. By default, the broker creates a service for each Atlas cloud provider (aws, gcp, azure) and then for each of those a plan for each Atlas cluster size (M10, M20, …).  
 
 The broker also only supports a single api key, meaning users are limited to using the broker with existing Atlas projects (and database users, an ip whitelists, etc…).
 
@@ -23,7 +23,7 @@ Customers have requested the broker provide functionality to manage the addition
 
 ## Multiple API Key Support
 
-There are the requirements for supporting multiple apikeys.
+These are the requirements for supporting multiple apikeys.
 
 1. The broker will accept a json/yaml object containing authentication credentials. The format for this will be:
 
@@ -35,58 +35,89 @@ broker:
 projects:
 - public_key: '12345@abcdef'
   api_key: '12345'
-  display_name: 'the first key'
+  name: 'the first key'
   name: 'first-key'
-- public_key: '12345@abcdef'
+- public_key: '12345'
   api_key: '12345'
-  display_name: 'the 2nd key'         
+  project_id: '12345'
+  name: 'the 2nd key'         
 orgs:
 - public_key: '12345@abcdef'
   api_key: '12345'
-  display_name: 'the org 1 key'
+  name: 'the org 1 key'
 ```
 
-2. Reading keys as a string from the `BROKER_APIKEYS` environment variable.
+Where each key conforms to the following schema:
 
-3. Reading path from the `BROKER_APIKEYS` environment variable and then loading from file.
+<table>
+  <tr>
+    <td>Field Name</td>
+    <td>Value description</td>
+  </tr>
+  <tr>
+    <td>public_key</td>
+    <td>key, or key@project_id or key@org_id</td>
+  </tr>
+  <tr>
+    <td>private_key,api_key</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>name</td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>project_id</td>
+    <td>optional</td>
+  </tr>
+  <tr>
+    <td>org_id</td>
+    <td>optional</td>
+  </tr>
+</table>
 
-4. Reading from Cloud Foundry VCAP_SERVICES to support CredHub integration.
+1. Reading keys as a string from the `BROKER_APIKEYS` environment variable.
 
-5. Support reading from Kubernetes Secrets.
+2. Reading path from the `BROKER_APIKEYS` environment variable and then loading from file.
 
-6. The broker will allow selection of appropriate apikey during plan provisioning as follows:
-  
-   1. The first `ApiKey` resource found, if any.
-   2. The apikey found from loaded keys whose `name` matches the first, if any, `Project` resource found in the plan.  
-   3. If a parameter called `key` is found (with some value _value1_), then return the loaded apikey, if any, whose `name` matches _value1_.
-   4. If parameters called `public_key` and `api_key` are found, then try to use those.
-   5. Else, log error message
+3. Reading from Cloud Foundry `VCAP_SERVICES` to support CredHub integration.
 
-7. Multiple apikey support can be turned off and on.
-8. The broker will support auto-generating plans from projects.
+4. Support reading from Kubernetes Secrets.
+
+5. The broker will support auto-generating plans from projects.
     
     The broker will support a feature to dynmically create a set of plans for each project discovered through the set of loaded apikeys. This feature is designed to make it simple for a typical use-case where you don't need advanced resource management and instead need a simple way to let users create clusters in a fixed set of Atlas projects.
 
    1. An environment flag `BROKER_ENABLE_AUTOPLANSFROMPROJECTS`, Default to false.
    2. Requires restart to detect change, so we can turn off that feature (the feature to generate the plans)
    3. [TODO] Document the format of the plan names, for example
+https://github.com/jasonmimick/atlas-osb/issues/11
 
     `MyProjectA-M10` where the format is `<PROJECT_NAME>_<CLUSTER_SIZE>`
 
 
+6. The broker will allow selection of appropriate apikey during plan provisioning as follows:
+  
+   1. Key detected from auto-generated plan 
+   2. The first `ApiKey` in template context see [multi-resource](#multiple-atlas-resource-support) support below.
+   3. The "create-service" parameter `apikey` or just `key`
+
+
+7. Multiple apikey support can be turned off and on.
+   
 
 ## Multiple Atlas Resource Support
 
 Providing support for all the myriad of combinations of Atlas resources and arbitrary validation logic is not possible with the current broker "service"/”plan” design. We propose an additional way to define new “services” and “plans” which represent arbitrary Atlas resource objects (object graphs) by leveraging the declarative design of the Atlas API and JSON templates.
 
-For example, a typical full plan to support
+Most users and most apps need the following resources at minimum for typical usage:
 
-1. 1 project
-2. 1 3-node replica set
-3. 1 ip whitelist
-4. 1 db user
+* 1 Atlas Project to contain everything
+* 1 Standard 3-node replica set for your database
+* 1 IP-Whitelist so that your app can connect
+* 1 DB credential, again, so your app can connect
 
-would have the following structure.
+We can model the above with the following set of templates:
 
 ### Reference Sample Basic Full Example
 
