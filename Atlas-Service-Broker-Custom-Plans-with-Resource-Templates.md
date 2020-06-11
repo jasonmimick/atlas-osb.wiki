@@ -314,6 +314,8 @@ type ProjectIPWhitelist struct {
 Each Plan instance is managed through the OSB provision, bind, unbind, and deprovision operations. 
 In this section we describe the relationship between a Plan's OSB operations and how the broker translates them to Atlas Client API calls.
 
+```
+
 For each Plan:
   Provision:
     Project -> ProjectService.Create
@@ -330,4 +332,5 @@ For each Service = Plan Instance
     Bind -> DatabaseUserService.Create,ProjectIPWhiteListService.Create
     Unbind -> DatabaseUserService.Delete,ProjectIPWhiteListService.Delete
 
+```
     
