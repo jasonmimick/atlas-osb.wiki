@@ -224,7 +224,7 @@ type Project struct {
 	ClusterCount int     `json:"clusterCount,omitempty"`
 	Created      string  `json:"created,omitempty"`
 	Links        []*Link `json:"links,omitempty"`
-    ```
+```
 
 #### Cluster
 
@@ -264,7 +264,6 @@ type Cluster struct {
 }
 ```
 
-
 #### Database User
 
 [Database_Users](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/database_users.go)
@@ -283,6 +282,7 @@ type DatabaseUser struct {
 	Username        string  `json:"username,omitempty"`
 }
 ```
+
 #### Project IP Whitelist
 
 [Project_IP_Whitelist](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/project_ip_whitelist.go)
