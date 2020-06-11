@@ -166,7 +166,9 @@ ipWhitelists:
 1. How to deal with osb bind call? Need to map the DB User and IP Whitelist resource (maybe others) to the bind [Credential](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#types-of-binding) concept
 
 
-### Atlas Service Broker Plan Template Specifications
+## Atlas Service Broker Plan Template Specifications
+
+### Introduction
 
 The following types are supported for loading from multiple or a single yaml or json objects.
 
@@ -178,6 +180,8 @@ Note these types are derived from the following specifications:
 
 Each "plan" is loaded from a single json/yaml object describing the resources managed by the plan. Plans can contain any number of various MongoDB Atlas resources, but require an Atlas Project. Since each Atlas resource is always associated with an Atlas Project, each Plan must have a project.
 The other resources are optional.
+
+### Plans and Atlas Resource Types 
 
 #### Plan
 
@@ -224,7 +228,14 @@ type Project struct {
 	ClusterCount int     `json:"clusterCount,omitempty"`
 	Created      string  `json:"created,omitempty"`
 	Links        []*Link `json:"links,omitempty"`
+	Bindings     []*Binding `json:"binding,omitempty"`     // Read-only!
 ```
+
+```go
+type Binding struct {
+	DatabaseUser *mongodbatlas.DatabaseUser  `json:"databaseUser,omitempty" yaml:"databaseUser,omitempty"`
+	Cluster      *mongodbatlas.Cluster  `json:"orgId,omitempty"`
+	ProjectIPWhitelist *mongodbatlas.ProjectIPWhitelist  `json:"orgId,omitempty"`
 
 #### Cluster
 
@@ -298,4 +309,25 @@ type ProjectIPWhitelist struct {
 	DeleteAfterDate  string `json:"deleteAfterDate,omitempty"`  // Optional The ISO-8601-formatted UTC date after which Atlas removes the entry from the whitelist. The specified date must be in the future and within one week of the time you make the API request. To update a temporary whitelist entry to be permanent, set the value of this field to null
 }
 ```
+### Plan Functional Design
 
+Each Plan instance is managed through the OSB provision, bind, unbind, and deprovision operations. 
+In this section we describe the relationship between a Plan's OSB operations and how the broker translates them to Atlas Client API calls.
+
+For each Plan:
+  Provision:
+    Project -> ProjectService.Create
+    Clusters -> ClusterService.Create
+    DatabaseUsers -> DatabaseUser.Create
+    ProjectIPWhitelistService.Create
+  Deprovision:
+    Project -> ProjectService.Delete
+    Clusters -> ClusterService.Delete
+    DatabaseUsers -> DatabaseUser.Delete
+    ProjectIPWhitelistService.Delete
+
+For each Service = Plan Instance
+    Bind -> DatabaseUserService.Create,ProjectIPWhiteListService.Create
+    Unbind -> DatabaseUserService.Delete,ProjectIPWhiteListService.Delete
+
+    
