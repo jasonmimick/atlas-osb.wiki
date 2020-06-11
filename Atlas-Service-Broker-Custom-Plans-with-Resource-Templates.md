@@ -76,37 +76,25 @@ Where each key conforms to the following schema:
   </tr>
 </table>
 
+Also see the [ApiKey](#ApiKey) type definition below.
+
 1. Reading keys as a string from the `BROKER_APIKEYS` environment variable.
-
 2. Reading path from the `BROKER_APIKEYS` environment variable and then loading from file.
-
 3. Reading from Cloud Foundry `VCAP_SERVICES` to support CredHub integration.
-
 4. Support reading from Kubernetes Secrets.
-
 5. The broker will support auto-generating plans from projects.
-    
     The broker will support a feature to dynmically create a set of plans for each project discovered through the set of loaded apikeys. This feature is designed to make it simple for a typical use-case where you don't need advanced resource management and instead need a simple way to let users create clusters in a fixed set of Atlas projects.
-
    1. An environment flag `BROKER_ENABLE_AUTOPLANSFROMPROJECTS`, Default to false.
    2. Requires restart to detect change, so we can turn off that feature (the feature to generate the plans)
-   3. [TODO] Document the format of the plan names, for example
-https://github.com/jasonmimick/atlas-osb/issues/11
-
-    `MyProjectA-M10` where the format is `<PROJECT_NAME>_<CLUSTER_SIZE>`
-
-
+   3. Plan names are structured as strings such as `MyProjectA-M10` where the format is `<PROJECT_NAME>_<CLUSTER_SIZE>`
 6. The broker will allow selection of appropriate apikey during plan provisioning as follows:
-  
    1. Key detected from auto-generated plan 
    2. The first `ApiKey` in template context see [multi-resource](#multiple-atlas-resource-support) support below.
    3. The "create-service" parameter `apikey` or just `key`
-
-
 7. Multiple apikey support can be turned off and on.
    
 
-## Multiple Atlas Resource Support
+## Atlas Plan Templates
 
 Providing support for all the myriad of combinations of Atlas resources and arbitrary validation logic is not possible with the current broker "service"/”plan” design. We propose an additional way to define new “services” and “plans” which represent arbitrary Atlas resource objects (object graphs) by leveraging the declarative design of the Atlas API and JSON templates.
 
@@ -122,89 +110,49 @@ We can model the above with the following set of templates:
 ### Reference Sample Basic Full Example
 
 ```yaml
-version: v1beta
-kind: Service
-name: 'My Atlas Service'
-description: 'My first Atlas service'
----
-version: v1beta
-kind: Plan
-name: 'My Atlas Plan 1'
-description: 'The first plan, called "Plan 1"'
-service: 'My Atlas Service'
----
-version: v1beta
-kind: Project
-name: 'Hello-Atlas-Broker'
-plan: 'My Atlas Plan 1'
----
-version: v1beta
-kind: Cluster
-name: 'My Cluster'
-project: 'Hello-Atlas-Broker'
-clusterType: "REPLICASET",
-diskSizeGB: 100,
-groupId: {{ .Project.id }},
-labels: [],
-mongoDBMajorVersion: "4.2",
-name: {{ .Cluster.Name }},
-numShards: 1,
-providerSettings:
-  providerName: "AWS",
-  instanceSizeName: "M40",
-  regionName: "US_EAST_1"
----
-version: v1beta
-kind: DatabaseUser
-name: 'app-db-user'
-database: 'appdb'
-project: 'Hello-Atlas-Broker'
-roles:
-- collection: 'collection-1'
-  db: 'appdb'
-  action: 'readWrite'
----
-version: v1beta
-kind: IPWhitelist
-name: 'sample-ip-whitelist'
-ipAddress: 10.10.1.12
-project: 'Hello-Atlas-Broker'
+name: MyPlan
+description: "This is a sample plan for a project, cluster, database user, and secure connection."
+apiKeys:
+- name: {{ .ProjectName }}-ApiKey
+  privateKey: {{ .PrivateKey }}
+  publicKey: {{ .PublicKey }}
+  orgId: {{ .OrgId }}
+project:
+  name: {{ .ProjectName }}
+  orgId: {{ .OrgId }}
+clusters:
+- name: {{ .ProjectName }}-Cluster
+  groupId: {{  .Plan.Project.ID }}
+databaseUsers:
+- username: "test-user"
+  password: "test-password"
+  databaseName: "admin"
+  groupId: {{  .Plan.Project.ID }}
+  roles:
+  - roleName: "readWrite"
+    collectionName: {{ .CollectionName }}
+    databaseName: {{ .DatabaseName }}
+ipWhitelists:
+- ipAddress: "192.168.1.1"
+  comment: "test-ip"
+  groupId: {{  .Plan.Project.ID }}
 ```
 
-#### Conventions
-
-* Each object contains a `version`, `kind`, and `name` attribute.
-* The `name` of an object is unique for each `kind` of Atlas resource.
-* Child objects have references to parent objects. For example,`Plan` refers to it's `Service`'s name with it's `service` key and a `Cluster` references it's `Project` with the `project` key.
-  
   
 ### Requirements
 
-1. Support yaml/json loading resource object templates from files mounted into the broker runtime at deployment-time.
-   
-2. The broker should support reading templates directly from Linux environment variables. 
-
+1. Support loading Plan templates from json or yaml files mounted into the broker runtime at deployment-time.
+2. The broker should support reading plan templates directly from Linux environment variables. 
     1. Support a default directory to load templates from `ATLAS_BROKER_TEMPLATEDIR`
     2. Support uri-format paths, e.g. [http://my-stuff/my-atlas-template.json](http://my-stuff/my-atlas-template.json) or github
-
 3. Include loaded templates with INFO level and also full json payload logging to broker logs (to help debugging).
-
 4. Always reload templates on startup (restart to deploy new templates)
-
 5. Template shoud be standard go-templates and support typical values/variable style replacements.
-
 6. Users should be able to specify template parameters during service provisioning or update.
-
-7. Support ability to reference runtime-generated properties from parent resources. There should be a local context available to templates which is dynamically updated during service management.
-
-> For example, a template can create a project and a cluster. Since the Atlas api calls need the groupId from the new project we can use some template syntax to refer to the new `groupId`. In the cluster we can set `projectId` to `{{ .Project.id }}`. 
-
 8. Provide a set of common resource yaml/json samples and templates.
-
 9. Allow reading apikeys and group/org ids from the "CredHub" multi-apikey support
-
+    1. Make a template variable called `Credentials` available which contains all the apikeys
 10.  Allow reading apikey from a yaml/json file with a resource definition.
-
 11.  Support a `--dry-run` flag whenever processing a provision, update, or delete operation on a custom plan. Default is `false`. Include pre & post template processing in logging output.
 
   
@@ -218,7 +166,7 @@ project: 'Hello-Atlas-Broker'
 1. How to deal with osb bind call? Need to map the DB User and IP Whitelist resource (maybe others) to the bind [Credential](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#types-of-binding) concept
 
 
-### Atlas Service Broker Resource Template Specifications
+### Atlas Service Broker Plan Template Specifications
 
 The following types are supported for loading from multiple or a single yaml or json objects.
 
@@ -228,287 +176,126 @@ Note these types are derived from the following specifications:
 * [MongoDB Atlas API](https://docs.atlas.mongodb.com/api/)
 * [MongoDB Atlas Go client](https://github.com/mongodb/go-client-mongodb-atlas)
 
-#### ApiKey
-
-<table>
-  <tr>
-    <td>Field Name</td>
-    <td>Value description</td>
-  </tr>
-  <tr>
-    <td>name</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>publicKey</td>
-    <td>Atlas Public API @ Atlas Project ID</td>
-  </tr>
-  <tr>
-    <td>privateKey</td>
-    <td>Description</td>
-  </tr>
-</table>
-
-
-#### Service
-
-This represents an Open Service Broker [service offering](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#service-offering-object) (NOTE:  https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#service-offering-object)
-
-<table>
-  <tr>
-    <td>Field Name</td>
-    <td>Value description</td>
-  </tr>
-  <tr>
-    <td>name</td>
-    <td>Unique name of service offering</td>
-  </tr>
-  <tr>
-    <td>description</td>
-    <td>Description</td>
-  </tr>
-  
-</table>
-
-
+Each "plan" is loaded from a single json/yaml object describing the resources managed by the plan. Plans can contain any number of various MongoDB Atlas resources, but require an Atlas Project. Since each Atlas resource is always associated with an Atlas Project, each Plan must have a project.
+The other resources are optional.
 
 #### Plan
 
 This represents an Open Service Broker [plan](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#service-plan-object) (NOTE:  https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#service-offering-object)
 
-<table>
-  <tr>
-    <td>Field Name</td>
-    <td>Value description</td>
-  </tr>
-  <tr>
-    <td>name</td>
-    <td>Unique name of plan offering</td>
-  </tr>
-  <tr>
-    <td>description</td>
-    <td>Description</td>
-  </tr>
-  <tr>
-    <td>project(s)</td>
-    <td>Project resource for this plan. Every Atlas resource requires a valid project context.</td>
-  </tr>
-</table>
+```go
+// Plan represents a set of MongoDB Atlas resources
+type Plan struct {
+    Version      string  `json:"version,omitempty" yaml:"version,omitempty"`
+    Name         string  `json:"name,omitempty" yaml:"name,omitempty"`
+    Description  string  `json:"description,omitempty" yaml:"description,omitempty"`
+    ApiKeys      []*ApiKey `json:"apiKeys,omitempty" yaml:"apiKeys,omitempty"`
+    Project     *mongodbatlas.Project `json:"project,omitempty" yaml:"project,omitempty"`
+    Clusters     []*mongodbatlas.Cluster `json:"clusters,omitempty" yaml:"clusters,omitempty"`
+    DatabaseUsers     []*mongodbatlas.DatabaseUser `json:"databaseUsers,omitempty" yaml:"databaseUsers,omitempty"`
+    IPWhitelists []*mongodbatlas.ProjectIPWhitelist `json:"ipWhitelists,omitempty" yaml:"ipWhitelists,omitempty"`
+}
+```
 
+#### ApiKey
+
+```go
+// ApiKey represents the structure of an apikey.
+type ApiKey struct {
+    PublicKey    string  `json:"publicKey,omitempty" yaml:"publicKey,omitempty"`
+    PrivateKey   string  `json:"privateKey,omitempty" yaml:"privateKey,omitempty"`
+    Name         string  `json:"name,omitempty" yaml:"name,omitempty"`
+    ProjectId    string  `json:"projectId,omitempty" yaml:"projectId,omitempty"`
+    OrgId        string  `json:"orgId,omitempty" yaml:"orgId,omitempty"`
+}
+```
 
 #### Project
 
 An Atlas [project](https://docs.atlas.mongodb.com/reference/api/projects/) (NOTE:  https://docs.atlas.mongodb.com/reference/api/projects/). Requires an organization id or valid context from apikey.
 
-<table>
-  <tr>
-    <td>Field Name</td>
-    <td>Value description</td>
-  </tr>
-  <tr>
-    <td>name</td>
-    <td>Unique name of project offering</td>
-  </tr>
-  <tr>
-    <td>orgId</td>
-    <td>Atlas organization id</td>
-  </tr>
-  <tr>
-    <td>id</td>
-    <td></td>
-  </tr>
-</table>
+[Project](https://github.com/mongodb/go-client-mongodb-atlas/blob/a5ca32cb21bbad57486c011c3f51ec853b76c123/mongodbatlas/projects.go#L45) type.
 
+```go
+type Project struct {
+	ID           string  `json:"id,omitempty"`
+	OrgID        string  `json:"orgId,omitempty"`
+	Name         string  `json:"name,omitempty"`
+	ClusterCount int     `json:"clusterCount,omitempty"`
+	Created      string  `json:"created,omitempty"`
+	Links        []*Link `json:"links,omitempty"`
+    ```
 
 #### Cluster
 
 An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-one/#example-request) (NOTE:  https://docs.atlas.mongodb.com/reference/api/clusters-create-one/#example-request).
 
-[https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/clusters.go#L93](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/clusters.go#L93)
+[Cluster](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/clusters.go#L93)
 
-<table>
-  <tr>
-    <td>Field Name</td>
-    <td>Value description</td>
-  </tr>
-  <tr>
-    <td>name</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>diskSizeGB</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>numShards</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>providerSettings.providerName</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>providerSettings.diskIOPS</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>providerSettings.instanceSizeName</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>providerSettings.regionName</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>clusterType</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>replicationFactor</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>replicationSpecs.numShards</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>replicationSpecs.regionsConfig.<REGION_NAME>.analyticsNodes</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>replicationSpecs.regionsConfig.<REGION_NAME>.electableNodes</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>replicationSpecs.regionsConfig.<REGION_NAME>.priority</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>replicationSpecs.regionsConfig.<REGION_NAME>.readOnlyNodes</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>defaultBindRole</td>
-    <td>Custom-Role object</td>
-  </tr>
-</table>
-
-
-#### Custom DB Role
-
-[custom_db_role](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/custom_db_roles.go)
-
-<table>
-  <tr>
-    <td>Field Name</td>
-    <td>Value description</td>
-  </tr>
-  <tr>
-    <td>resources.[].collection</td>
-    <td>Name of collection</td>
-  </tr>
-  <tr>
-    <td>resources.[].db</td>
-    <td>name of database</td>
-  </tr>
-  <tr>
-    <td>action</td>
-    <td>string e.g. "readWrite"</td>
-  </tr>
-</table>
+```go
+// Cluster represents MongoDB cluster.
+type Cluster struct {
+	AutoScaling              *AutoScaling             `json:"autoScaling,omitempty"`
+	BackupEnabled            *bool                    `json:"backupEnabled,omitempty"`
+	BiConnector              *BiConnector             `json:"biConnector,omitempty"`
+	ClusterType              string                   `json:"clusterType,omitempty"`
+	DiskSizeGB               *float64                 `json:"diskSizeGB,omitempty"`
+	EncryptionAtRestProvider string                   `json:"encryptionAtRestProvider,omitempty"`
+	Labels                   []Label                  `json:"labels,omitempty"`
+	ID                       string                   `json:"id,omitempty"`
+	GroupID                  string                   `json:"groupId,omitempty"`
+	MongoDBVersion           string                   `json:"mongoDBVersion,omitempty"`
+	MongoDBMajorVersion      string                   `json:"mongoDBMajorVersion,omitempty"`
+	MongoURI                 string                   `json:"mongoURI,omitempty"`
+	MongoURIUpdated          string                   `json:"mongoURIUpdated,omitempty"`
+	MongoURIWithOptions      string                   `json:"mongoURIWithOptions,omitempty"`
+	Name                     string                   `json:"name,omitempty"`
+	NumShards                *int64                   `json:"numShards,omitempty"`
+	Paused                   *bool                    `json:"paused,omitempty"`
+	PitEnabled               *bool                    `json:"pitEnabled,omitempty"`
+	ProviderBackupEnabled    *bool                    `json:"providerBackupEnabled,omitempty"`
+	ProviderSettings         *ProviderSettings        `json:"providerSettings,omitempty"`
+	ReplicationFactor        *int64                   `json:"replicationFactor,omitempty"`
+	ReplicationSpec          map[string]RegionsConfig `json:"replicationSpec,omitempty"`
+	ReplicationSpecs         []ReplicationSpec        `json:"replicationSpecs,omitempty"`
+	SrvAddress               string                   `json:"srvAddress,omitempty"`
+	StateName                string                   `json:"stateName,omitempty"`
+	ConnectionStrings        *ConnectionStrings       `json:"connectionStrings,omitempty"`
+}
+```
 
 
 #### Database User
 
-[database_users](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/database_users.go)
+[Database_Users](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/database_users.go)
 
-<table>
-  <tr>
-    <td>Field Name</td>
-    <td>Value description</td>
-  </tr>
-  <tr>
-    <td>username</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>password</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>databaseName</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>labels</td>
-    <td>array of string</td>
-  </tr>
-  <tr>
-    <td>roles[].roleName</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>roles[].databaseName</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>roles[].collectionName</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>deleteAfterDate</td>
-    <td></td>
-  </tr>
-</table>
-
-
+```go
+// DatabaseUser represents MongoDB users in your cluster.
+type DatabaseUser struct {
+	DatabaseName    string  `json:"databaseName,omitempty"`
+	DeleteAfterDate string  `json:"deleteAfterDate,omitempty"`
+	Labels          []Label `json:"labels,omitempty"`
+	LDAPAuthType    string  `json:"ldapAuthType,omitempty"`
+	X509Type        string  `json:"x509Type,omitempty"`
+	GroupID         string  `json:"groupId,omitempty"`
+	Roles           []Role  `json:"roles,omitempty"`
+	Password        string  `json:"password,omitempty"`
+	Username        string  `json:"username,omitempty"`
+}
+```
 #### Project IP Whitelist
 
-[project_ip_whitelist](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/project_ip_whitelist.go)
+[Project_IP_Whitelist](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/project_ip_whitelist.go)
 
-<table>
-  <tr>
-    <td>Field Name</td>
-    <td>Value description</td>
-  </tr>
-  <tr>
-    <td>groupId</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>awsSecurityGroup</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>cidrBlock</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>ipAddress</td>
-    <td>array of string</td>
-  </tr>
-  <tr>
-    <td>deleteAfterDate</td>
-    <td></td>
-  </tr>
-</table>
-
-## Other features - for future:
-
-Parking lot for future features.
-
-* Support some kind of ability to define rules which should be applied whenever a user tries to manipulate an object. If we consider each resource as a full json document, then this could be supported with "document validation rules".
-
-For example, 
-
-Something like this, ability to put a function call in the template to call an api endpoint and then a json expression - just like doc validator, mql.
-
-```
-call('/groups/byName/{clusterName}', { "clusterCount" : { “$lte” : 2 } } )
+```go
+// ProjectIPWhitelist represents MongoDB project's IP whitelist.
+type ProjectIPWhitelist struct {
+	GroupID          string `json:"groupId,omitempty"`          // The unique identifier for the project for which you want to update one or more whitelist entries.
+	AwsSecurityGroup string `json:"awsSecurityGroup,omitempty"` // ID of the whitelisted AWS security group to update. Mutually exclusive with cidrBlock and ipAddress.
+	CIDRBlock        string `json:"cidrBlock,omitempty"`        // Whitelist entry in Classless Inter-Domain Routing (CIDR) notation to update. Mutually exclusive with awsSecurityGroup and ipAddress.
+	IPAddress        string `json:"ipAddress,omitempty"`        // Whitelisted IP address to update. Mutually exclusive with awsSecurityGroup and cidrBlock.
+	Comment          string `json:"comment,omitempty"`          // Optional The comment associated with the whitelist entry. Specify an empty string "" to delete the comment associated to an IP address.
+	DeleteAfterDate  string `json:"deleteAfterDate,omitempty"`  // Optional The ISO-8601-formatted UTC date after which Atlas removes the entry from the whitelist. The specified date must be in the future and within one week of the time you make the API request. To update a temporary whitelist entry to be permanent, set the value of this field to null
+}
 ```
 
-where `/groups/byName` is a direct reference to the Atlas API endpoint, (https://docs.atlas.mongodb.com/reference/api/project-get-one-by-name/).
-
-* Add support for _dynamic_ plan's. Create a new plan which can make new plans. Users then submit their entire resolved template when they call `cf create service`.
-
-* Add support to read apikeys from Vault, other crypto-key managers
