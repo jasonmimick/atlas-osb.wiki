@@ -4,12 +4,12 @@ Real-world production scenarios require the ability to manage many types of Mong
 
 Since the broker does not support any resources other than clusters, very basic db-user, and only a single apikey, users need to resort to other methods. This makes the broker difficult to use and severely hinders adoption. Removing these limitations opens up a wide variety of use-cases.
 
-We propose adding the ability to manage arbitrary Atlas resources with the broker. This design brings the broker inline with other similar api-automation tools such as Terraform (templates), Kubernetes (yaml, Helm/kustomize), and Cloud Formation (templates). 
+We propose adding the ability to manage arbitrary sets of Atlas resources with the broker. This design brings the broker inline with other similar api-automation tools such as Terraform (templates), Kubernetes (yaml, Helm/kustomize), and Cloud Formation (templates). 
 
-The solution leverages the existing Altas api resources and allows users to define a reusable packages of related Atlas resources. Cluster administrators can define their own "marketplace" services and plans consisting of any set of Atlas resources. By 
-"marketplace", we specifically mean the open service broker [catalog](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#catalog-management).
+The solution leverages the existing Altas api resources and allows users to define a reusable packages of related Atlas resources. Cluster administrators can define their own "marketplace" plans consisting of any set of Atlas resources. By 
+"marketplace", we specifically mean the open service broker [catalog](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#catalog-management). This is available in Cloud Foundry, Kubernetes via [Service Catalog](https://github.com/kubernetes-sigs/service-catalog), and other modern containerized computing environments.
 
-For example, consider an "Atlas Enterprise Starter" Package comprised of projects for Dev, Stage, and Prod, along with database clusters, apikeys, db-users, etc. This solution provides a simple way to define such a package in a standards-based and widely-adopted format comprised of json or yaml files and templates. 
+Users can declarativley register plans with the broker and then manage the lifecycle via the OSB API (acting as a proxy for the Atlas API). More powerful though, is the ability publish plans which are templates. Cluster admins can publish plan templates and users can then create/bind/etc to instances of the plan. For example, a typical shop would publish a set of plan's comprised of projects for Dev, Stage, and Prod, along with database clusters, apikeys, db-users, etc. This solution provides a simple way to define such a package in a standards-based and widely-adopted format comprised of json or yaml files and templates. 
 
 # Problem
 
@@ -243,6 +243,7 @@ An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-
 
 [Cluster](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/clusters.go#L93)
 
+TODO: MARK WHICH FIELDS ARE READ-ONLY? ie. users need to understand what can be in the template
 ```go
 // Cluster represents MongoDB cluster.
 type Cluster struct {
