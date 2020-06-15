@@ -200,26 +200,42 @@ This represents an Open Service Broker [plan](https://github.com/openservicebrok
 ```go
 // Plan represents a set of MongoDB Atlas resources
 type Plan struct {
-    Version      string  `json:"version,omitempty" yaml:"version,omitempty"`
-    Name         string  `json:"name,omitempty" yaml:"name,omitempty"`
-    Description  string  `json:"description,omitempty" yaml:"description,omitempty"`
-    ApiKeys      []*mongodbatlas.ApiKey `json:"apiKeys,omitempty" yaml:"apiKeys,omitempty"`
-    Project     *mongodbatlas.Project `json:"project,omitempty" yaml:"project,omitempty"`
-    Clusters     []*mongodbatlas.Cluster `json:"clusters,omitempty" yaml:"clusters,omitempty"`
-    DatabaseUsers     []*mongodbatlas.DatabaseUser `json:"databaseUsers,omitempty" yaml:"databaseUsers,omitempty"`
-    IPWhitelists []*mongodbatlas.ProjectIPWhitelist `json:"ipWhitelists,omitempty" yaml:"ipWhitelists,omitempty"`
+    Version         string                              `json:"version,omitempty"`
+    Name            string                              `json:"name,omitempty"`
+    Description     string                              `json:"description,omitempty"`
+    ApiKeys         []*mongodbatlas.ApiKey              `json:"apiKeys,omitempty"`
+    Project         *Project                            `json:"project,omitempty"`
+    Clusters        []*mongodbatlas.Cluster             `json:"clusters,omitempty"`
+    DatabaseUsers   []*mongodbatlas.DatabaseUser        `json:"databaseUsers,omitempty" yaml:"databaseUsers,omitempty"`
+    IPWhitelists    []*mongodbatlas.ProjectIPWhitelist  `json:"ipWhitelists,omitempty" yaml:"ipWhitelists,omitempty"`
+    Settings        *PlanSettings                       `json:"planSettings,omitempty"`
 }
 ```
 
-The binding type is a proposal to support the bind functionality. [TODO]
+##### Plan Settings
+
+The Plan Setting type is a bag to hold various settings for a given plan.
+Currently supports setting a default role for the bind() operation.
 
 ```go
-type Binding struct {
-	DatabaseUser *mongodbatlas.DatabaseUser  `json:"databaseUser,omitempty" yaml:"databaseUser,omitempty"`
-	Cluster      *mongodbatlas.Cluster  `json:"orgId,omitempty"`
-	ProjectIPWhitelist *mongodbatlas.ProjectIPWhitelist  `json:"orgId,omitempty"`
+type Settings struct {
+    DefaultBindingRoles  *[]mongodbatlas.Role              `json:"defaultBindingRoles"`
 ```
 
+###### Default Bind Roles
+For example, to set the default role for any database users created via the bind() OSB operation,
+
+```yaml
+settings:
+  defaultBindingRoles:
+  - name: "readAnyDatabase"
+  - name: "write"
+    databaseName: "myAppDB"
+    collectionName: "myAppCollection"
+  - name: "clusterMonitor"
+```
+
+This sets 3 roles for every new user created via bind().
 
 #### Project
 
@@ -335,4 +351,6 @@ The OSB bind function is used to provision a new database user credential and co
 The `bind()` call maps to `DatabaseUserService.Create` then `ProjectIPWhiteListService.Create`, and 
 `unbind()` maps to `ProjectIPWhiteListService.Delete` then `DatabaseUserService.Delete` (note order change).
 
+Bindings should return 
+[Connection Details](https://github.com/jasonmimick/atlas-osb/blob/a503c88b66c9df15f8620c7f072826ba13ca3dd3/pkg/broker/binding_operations.go#L16) types.
     
