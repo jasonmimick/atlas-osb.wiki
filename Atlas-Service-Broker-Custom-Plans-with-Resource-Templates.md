@@ -183,6 +183,16 @@ The other resources are optional.
 
 ### Plans and Atlas Resource Types 
 
+The `Plan` and `Binding` types are new structures to implement this new feature, while the other types are used directly from the [MongoDB Atlas Go client](https://github.com/mongodb/go-client-mongodb-atlas).
+
+The officially supported Atlas Resources are:
+
+* [Project](#project)
+* [Cluster](#cluster)
+* [DatabaseUser](#databaseuser)
+* [ProjectIPWhitelist](#projectipwhitelist)
+
+
 #### Plan
 
 This represents an Open Service Broker [plan](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#service-plan-object) (NOTE:  https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#service-offering-object)
@@ -193,7 +203,7 @@ type Plan struct {
     Version      string  `json:"version,omitempty" yaml:"version,omitempty"`
     Name         string  `json:"name,omitempty" yaml:"name,omitempty"`
     Description  string  `json:"description,omitempty" yaml:"description,omitempty"`
-    ApiKeys      []*ApiKey `json:"apiKeys,omitempty" yaml:"apiKeys,omitempty"`
+    ApiKeys      []*mongodbatlas.ApiKey `json:"apiKeys,omitempty" yaml:"apiKeys,omitempty"`
     Project     *mongodbatlas.Project `json:"project,omitempty" yaml:"project,omitempty"`
     Clusters     []*mongodbatlas.Cluster `json:"clusters,omitempty" yaml:"clusters,omitempty"`
     DatabaseUsers     []*mongodbatlas.DatabaseUser `json:"databaseUsers,omitempty" yaml:"databaseUsers,omitempty"`
@@ -201,18 +211,15 @@ type Plan struct {
 }
 ```
 
-#### ApiKey
+The binding type is a proposal to support the bind functionality. [TODO]
 
 ```go
-// ApiKey represents the structure of an apikey.
-type ApiKey struct {
-    PublicKey    string  `json:"publicKey,omitempty" yaml:"publicKey,omitempty"`
-    PrivateKey   string  `json:"privateKey,omitempty" yaml:"privateKey,omitempty"`
-    Name         string  `json:"name,omitempty" yaml:"name,omitempty"`
-    ProjectId    string  `json:"projectId,omitempty" yaml:"projectId,omitempty"`
-    OrgId        string  `json:"orgId,omitempty" yaml:"orgId,omitempty"`
-}
+type Binding struct {
+	DatabaseUser *mongodbatlas.DatabaseUser  `json:"databaseUser,omitempty" yaml:"databaseUser,omitempty"`
+	Cluster      *mongodbatlas.Cluster  `json:"orgId,omitempty"`
+	ProjectIPWhitelist *mongodbatlas.ProjectIPWhitelist  `json:"orgId,omitempty"`
 ```
+
 
 #### Project
 
@@ -230,12 +237,6 @@ type Project struct {
 	Links        []*Link `json:"links,omitempty"`
 	Bindings     []*Binding `json:"binding,omitempty"`     // Read-only!
 ```
-
-```go
-type Binding struct {
-	DatabaseUser *mongodbatlas.DatabaseUser  `json:"databaseUser,omitempty" yaml:"databaseUser,omitempty"`
-	Cluster      *mongodbatlas.Cluster  `json:"orgId,omitempty"`
-	ProjectIPWhitelist *mongodbatlas.ProjectIPWhitelist  `json:"orgId,omitempty"`
 
 #### Cluster
 
@@ -309,29 +310,27 @@ type ProjectIPWhitelist struct {
 	Comment          string `json:"comment,omitempty"`          // Optional The comment associated with the whitelist entry. Specify an empty string "" to delete the comment associated to an IP address.
 	DeleteAfterDate  string `json:"deleteAfterDate,omitempty"`  // Optional The ISO-8601-formatted UTC date after which Atlas removes the entry from the whitelist. The specified date must be in the future and within one week of the time you make the API request. To update a temporary whitelist entry to be permanent, set the value of this field to null
 }
+
+
 ```
 ### Plan Functional Design
 
 Each Plan instance is managed through the OSB provision, bind, unbind, and deprovision operations. 
 In this section we describe the relationship between a Plan's OSB operations and how the broker translates them to Atlas Client API calls.
 
-```
+#### Provisioning& Deprovisioning
 
-For each Plan:
-  Provision:
-    Project -> ProjectService.Create
-    Clusters -> ClusterService.Create
-    DatabaseUsers -> DatabaseUser.Create
-    ProjectIPWhitelistService.Create
-  Deprovision:
-    Project -> ProjectService.Delete
-    Clusters -> ClusterService.Delete
-    DatabaseUsers -> DatabaseUser.Delete
-    ProjectIPWhitelistService.Delete
+When the broker gets a call to provision a plan, it will iterate through the various Atlas resources in the plan can call the corresponding service `Create` method. Similarily, when deprovisioning, the broker will delegate calls to the Atlas Go-client corresponding service `Delete` function.
 
+[TODO] How to handle existing resources?
+[TODO] How to handle say a cluster in a project but not in a plan?
+
+
+### Bind & Unbind
+
+The OSB bind function is used to provision a new database user credential
 For each Service = Plan Instance
     Bind -> DatabaseUserService.Create,ProjectIPWhiteListService.Create
     Unbind -> DatabaseUserService.Delete,ProjectIPWhiteListService.Delete
 
-```
     
