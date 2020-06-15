@@ -328,9 +328,11 @@ When the broker gets a call to provision a plan, it will iterate through the var
 
 ### Bind & Unbind
 
-The OSB bind function is used to provision a new database user credential
-For each Service = Plan Instance
-    Bind -> DatabaseUserService.Create,ProjectIPWhiteListService.Create
-    Unbind -> DatabaseUserService.Delete,ProjectIPWhiteListService.Delete
+The OSB bind function is used to provision a new database user credential and connection information for an application using MongoDB. This usually happens when an app is deployed into a new environment. To support this, the broker will create new Atlas resources for the binding and return the connection information appropriately. 
+
+[TODO] Should we add the `Binding` type to the actual plan template?
+
+The `bind()` call maps to `DatabaseUserService.Create` then `ProjectIPWhiteListService.Create`, and 
+`unbind()` maps to `ProjectIPWhiteListService.Delete` then `DatabaseUserService.Delete` (note order change).
 
     
