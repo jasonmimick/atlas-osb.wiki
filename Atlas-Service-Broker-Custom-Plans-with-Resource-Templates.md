@@ -38,7 +38,7 @@ The broker will support 3 modes of "opertation":
 
 ## Multiple API Key Support
 
-These are the requirements for supporting multiple apikeys.
+These are the requirements for supporting multiple apikeys. Note: Sometimes we use the term "CredHub" to refer to this overall feature to support multiple keys.
 
 1. The broker will accept a json/yaml object containing authentication credentials. The format for this will be:
 
@@ -221,18 +221,13 @@ type Plan struct {
     Clusters        []*mongodbatlas.Cluster             `json:"clusters,omitempty"`
     DatabaseUsers   []*mongodbatlas.DatabaseUser        `json:"databaseUsers,omitempty" yaml:"databaseUsers,omitempty"`
     IPWhitelists    []*mongodbatlas.ProjectIPWhitelist  `json:"ipWhitelists,omitempty" yaml:"ipWhitelists,omitempty"`
-    Settings        *PlanSettings                       `json:"planSettings,omitempty"`
+    DefaultBindingRoles  *[]mongodbatlas.Role           `json:"defaultBindingRoles"`
+    Bindings        []*Bindings                   // READ ONLY! Populated by bind()
 }
-```
 
-##### Plan Settings
-
-The Plan Setting type is a bag to hold various settings for a given plan.
-Currently supports setting a default role for the bind() operation.
-
-```go
-type Settings struct {
-    DefaultBindingRoles  *[]mongodbatlas.Role              `json:"defaultBindingRoles"`
+type Binding struct {
+  //Binding info
+}
 ```
 
 ###### Default Bind Roles
@@ -264,101 +259,31 @@ settings:
 
 This sets 3 roles for every new user created via bind().
 
-#### Project
+The remaining resource type definitions are taken directly from the Atlas Go Client, and therefore subject to change per that project.
+
+* #### Project
 
 An Atlas [project](https://docs.atlas.mongodb.com/reference/api/projects/) (NOTE:  https://docs.atlas.mongodb.com/reference/api/projects/). Requires an organization id or valid context from apikey.
 
 [Project](https://github.com/mongodb/go-client-mongodb-atlas/blob/a5ca32cb21bbad57486c011c3f51ec853b76c123/mongodbatlas/projects.go#L45) type.
 
-```go
-type Project struct {
-	ID           string  `json:"id,omitempty"`
-	OrgID        string  `json:"orgId,omitempty"`
-	Name         string  `json:"name,omitempty"`
-	ClusterCount int     `json:"clusterCount,omitempty"`
-	Created      string  `json:"created,omitempty"`
-	Bindings     []*Binding `json:"binding,omitempty"`     // Read-only!
-```
-
-#### Cluster
+* #### Cluster
 
 An Atlas [cluster](https://docs.atlas.mongodb.com/reference/api/clusters-create-one/#example-request) (NOTE:  https://docs.atlas.mongodb.com/reference/api/clusters-create-one/#example-request).
 
 [Cluster](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/clusters.go#L93)
 
 TODO: MARK WHICH FIELDS ARE READ-ONLY? ie. users need to understand what can be in the template
-```go
-// Cluster represents MongoDB cluster.
-type Cluster struct {
-	AutoScaling              *AutoScaling             `json:"autoScaling,omitempty"`
-	BackupEnabled            *bool                    `json:"backupEnabled,omitempty"`
-	BiConnector              *BiConnector             `json:"biConnector,omitempty"`
-	ClusterType              string                   `json:"clusterType,omitempty"`
-	DiskSizeGB               *float64                 `json:"diskSizeGB,omitempty"`
-	EncryptionAtRestProvider string                   `json:"encryptionAtRestProvider,omitempty"`
-	Labels                   []Label                  `json:"labels,omitempty"`
-	ID                       string                   `json:"id,omitempty"`
-	GroupID                  string                   `json:"groupId,omitempty"`
-	MongoDBVersion           string                   `json:"mongoDBVersion,omitempty"`
-	MongoDBMajorVersion      string                   `json:"mongoDBMajorVersion,omitempty"`
-	MongoURI                 string                   `json:"mongoURI,omitempty"`
-	MongoURIUpdated          string                   `json:"mongoURIUpdated,omitempty"`
-	MongoURIWithOptions      string                   `json:"mongoURIWithOptions,omitempty"`
-	Name                     string                   `json:"name,omitempty"`
-	NumShards                *int64                   `json:"numShards,omitempty"`
-	Paused                   *bool                    `json:"paused,omitempty"`
-	PitEnabled               *bool                    `json:"pitEnabled,omitempty"`
-	ProviderBackupEnabled    *bool                    `json:"providerBackupEnabled,omitempty"`
-	ProviderSettings         *ProviderSettings        `json:"providerSettings,omitempty"`
-	ReplicationFactor        *int64                   `json:"replicationFactor,omitempty"`
-	ReplicationSpec          map[string]RegionsConfig `json:"replicationSpec,omitempty"`
-	ReplicationSpecs         []ReplicationSpec        `json:"replicationSpecs,omitempty"`
-	SrvAddress               string                   `json:"srvAddress,omitempty"`
-	StateName                string                   `json:"stateName,omitempty"`
-	ConnectionStrings        *ConnectionStrings       `json:"connectionStrings,omitempty"`
-}
-```
 
-#### Database User
+* #### Database User
 
 [Database_Users](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/database_users.go)
 
-
-https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/database_users.go#L37-L46
-
-
-```go
-// DatabaseUser represents MongoDB users in your cluster.
-type DatabaseUser struct {
-	DatabaseName    string  `json:"databaseName,omitempty"`
-	DeleteAfterDate string  `json:"deleteAfterDate,omitempty"`
-	Labels          []Label `json:"labels,omitempty"`
-	LDAPAuthType    string  `json:"ldapAuthType,omitempty"`
-	X509Type        string  `json:"x509Type,omitempty"`
-	GroupID         string  `json:"groupId,omitempty"`
-	Roles           []Role  `json:"roles,omitempty"`
-	Password        string  `json:"password,omitempty"`
-	Username        string  `json:"username,omitempty"`
-}
-```
-
-#### Project IP Whitelist
+* #### Project IP Whitelist
 
 [Project_IP_Whitelist](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/project_ip_whitelist.go)
 
-```go
-// ProjectIPWhitelist represents MongoDB project's IP whitelist.
-type ProjectIPWhitelist struct {
-	GroupID          string `json:"groupId,omitempty"`          // The unique identifier for the project for which you want to update one or more whitelist entries.
-	AwsSecurityGroup string `json:"awsSecurityGroup,omitempty"` // ID of the whitelisted AWS security group to update. Mutually exclusive with cidrBlock and ipAddress.
-	CIDRBlock        string `json:"cidrBlock,omitempty"`        // Whitelist entry in Classless Inter-Domain Routing (CIDR) notation to update. Mutually exclusive with awsSecurityGroup and ipAddress.
-	IPAddress        string `json:"ipAddress,omitempty"`        // Whitelisted IP address to update. Mutually exclusive with awsSecurityGroup and cidrBlock.
-	Comment          string `json:"comment,omitempty"`          // Optional The comment associated with the whitelist entry. Specify an empty string "" to delete the comment associated to an IP address.
-	DeleteAfterDate  string `json:"deleteAfterDate,omitempty"`  // Optional The ISO-8601-formatted UTC date after which Atlas removes the entry from the whitelist. The specified date must be in the future and within one week of the time you make the API request. To update a temporary whitelist entry to be permanent, set the value of this field to null
-}
 
-
-```
 ### Plan Functional Design
 
 Each Plan instance is managed through the OSB provision, bind, unbind, and deprovision operations. 
@@ -371,6 +296,20 @@ apikeys.name = {{ .Broker.Credentials(.ApiKeyName) }}
 ???
 lookup into a dict with the creds loaded from the multi-key support.
 
+Each plan will have at least one apikey associated with it. This is discovered by the following rules during the provision/update/deprovision or bind/unbind calls:
+1. ApiKey resource directly in plan
+   1. Actual key is in the resolved plan
+   2. Key in the plan contains a reference to a CredHub key, this should follow the following go-template syntax.
+   ```yaml
+   apikey:
+     name: {{ .Broker.Credentials[.SomeApiKeyName] }}
+   ```
+   where `.Broker` is a contextual variable available to template designers, which has a Map[string][ApiKey] called `Credentials`. This template would use the value of the `SomeApiKeyName` instance property (from values.yaml) to as the key into the Credentials map which gets loaded from the [Multi-key support](#multiple-api-key-support).
+   3. Try to load an `ApiKey` struct from the instance property called `apikey`, for example:
+   ```bash
+   cf create-service myplan myinstance -c { "apikey" : { "publicApiKey" : ...}}
+   ```
+   
 #### Provisioning& Deprovisioning
 
 When the broker gets a call to provision a plan, it will iterate through the various Atlas resources in the plan can call the corresponding service `Create` method. Similarily, when deprovisioning, the broker will delegate calls to the Atlas Go-client corresponding service `Delete` function.
