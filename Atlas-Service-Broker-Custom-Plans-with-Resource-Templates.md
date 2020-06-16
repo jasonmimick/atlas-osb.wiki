@@ -1,4 +1,4 @@
-# Abstract
+# Introduction 
 
 Real-world production scenarios require the ability to manage many types of MongoDB Atlas resources, such as projects, db-users, and ip-whitelists along with multiple Atlas credentials (apikeys). 
 
