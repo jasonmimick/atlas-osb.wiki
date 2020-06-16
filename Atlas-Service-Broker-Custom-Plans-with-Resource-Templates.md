@@ -21,6 +21,21 @@ Customers have requested the broker provide functionality to manage the addition
 
 # Solution
 
+The broker will support 3 modes of "opertation":
+
+1. Default 
+    1. deploy broker without any ApiKey, and just use key passed through from broker client calls
+       (not applicable to cloud foundry)
+    2. deploy with 1 apikey
+
+2. Multiple ApiKey support New feature below - 
+
+3. Plan Templates with ApiKeys
+
+* This feature allows administrators to build and market customized Atlas "plans" consisting of Atlas Projects, Clusters, Users, etc.
+* The Atlas resources managed through this feature are running in the MongoDB Atlas Cloud. You may incure cost for said use.
+* The ultimate "source of truth" for all Atlas resources managed through this feature is Atlas itself. 
+
 ## Multiple API Key Support
 
 These are the requirements for supporting multiple apikeys.
@@ -33,64 +48,48 @@ broker:
   username: 'admin'
   password: 'admin' 
 projects:
-- public_key: '12345@abcdef'
-  api_key: '12345'
-  name: 'the first key'
-  name: 'first-key'
-- public_key: '12345'
-  api_key: '12345'
-  project_id: '12345'
-  name: 'the 2nd key'         
+- id: 'first-key'
+  desc: 'the first key'
+  publicKey: '12345'
+  privatekey: '12345'
+  roles: 
+  - groupId: '12345'        # TODO update to support `projectId` here
+- id: 'the 2nd key'         
+  publicKey: '12345'
+  privateKey: '12345'
+  roles: 
+  - groupId: '545454'        # TODO update to support `projectId` here
 orgs:
-- public_key: '12345@abcdef'
-  api_key: '12345'
-  name: 'the org 1 key'
+- publicKey: '12345'
+  privateKey: '12345'
+  id: 'the org 1 key'
+  roles:
+  - orgId: '3030303030'
 ```
 
-Where each key conforms to the following schema:
+Where each key conforms to the following schema defined by the [ApiKey](https://github.com/mongodb/go-client-mongodb-atlas/blob/5a4b267c469e8a4baedb1b27a1f189de1e69bfd6/mongodbatlas/api_keys.go#L36) struct.
 
-<table>
-  <tr>
-    <td>Field Name</td>
-    <td>Value description</td>
-  </tr>
-  <tr>
-    <td>public_key</td>
-    <td>key, or key@project_id or key@org_id</td>
-  </tr>
-  <tr>
-    <td>private_key,api_key</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>name</td>
-    <td></td>
-  </tr>
-  <tr>
-    <td>project_id</td>
-    <td>optional</td>
-  </tr>
-  <tr>
-    <td>org_id</td>
-    <td>optional</td>
-  </tr>
-</table>
+Multi-apikey support requirements (_P#_ where _#_ is priority with 0 highest.)
 
-Also see the [ApiKey](#ApiKey) type definition below.
+1. P0 Reading keys as a string from the `BROKER_APIKEYS` environment variable.
 
-1. Reading keys as a string from the `BROKER_APIKEYS` environment variable.
-2. Reading path from the `BROKER_APIKEYS` environment variable and then loading from file.
-3. Reading from Cloud Foundry `VCAP_SERVICES` to support CredHub integration.
-4. Support reading from Kubernetes Secrets.
-5. The broker will support auto-generating plans from projects.
+2. P0 Reading path from the `BROKER_APIKEYS` environment variable and then loading from file.
+
+3. P0 Reading from Cloud Foundry `VCAP_SERVICES` to support CredHub integration.
+
+4. P1 Support reading from Kubernetes Secrets.
+
+5. P0 The broker will support auto-generating plans from projects.
     The broker will support a feature to dynmically create a set of plans for each project discovered through the set of loaded apikeys. This feature is designed to make it simple for a typical use-case where you don't need advanced resource management and instead need a simple way to let users create clusters in a fixed set of Atlas projects.
    1. An environment flag `BROKER_ENABLE_AUTOPLANSFROMPROJECTS`, Default to false.
    2. Requires restart to detect change, so we can turn off that feature (the feature to generate the plans)
    3. Plan names are structured as strings such as `MyProjectA-M10` where the format is `<PROJECT_NAME>_<CLUSTER_SIZE>`
+
 6. The broker will allow selection of appropriate apikey during plan provisioning as follows:
-   1. Key detected from auto-generated plan 
-   2. The first `ApiKey` in template context see [multi-resource](#multiple-atlas-resource-support) support below.
+   1. Key detected from auto-generated plan. See [plan-metadata](#plan-metadata). 
+   2. The `ApiKey` in template context see [multi-resource](#multiple-atlas-resource-support) support below.
    3. The "create-service" parameter `apikey` or just `key`
+
 7. Multiple apikey support can be turned off and on.
    
 
@@ -112,8 +111,17 @@ We can model the above with the following set of templates:
 ```yaml
 name: MyPlan
 description: "This is a sample plan for a project, cluster, database user, and secure connection."
-apiKeys:
-- name: {{ .ProjectName }}-ApiKey
+apiKey:
+  name: {{ .Context.Keys(.SomeValueMyClusterAdminTellMe) }}  // lookup into CredHub keys "dict"
+project:
+  name: {{ .ProjectName }}
+``
+
+yaml
+name: MyPlan
+description: "This is a sample plan for a project, cluster, database user, and secure connection."
+apiKey:
+  name: {{ .ProjectName }}-ApiKey
   privateKey: {{ .PrivateKey }}
   publicKey: {{ .PublicKey }}
   orgId: {{ .OrgId }}
@@ -141,10 +149,15 @@ ipWhitelists:
   
 ### Requirements
 
-1. Support loading Plan templates from json or yaml files mounted into the broker runtime at deployment-time.
+1. P0 Support loading Plan templates from json or yaml files mounted into the broker runtime at deployment-time.
 2. The broker should support reading plan templates directly from Linux environment variables. 
-    1. Support a default directory to load templates from `ATLAS_BROKER_TEMPLATEDIR`
-    2. Support uri-format paths, e.g. [http://my-stuff/my-atlas-template.json](http://my-stuff/my-atlas-template.json) or github
+    1. P0 Support a default directory to load templates from `ATLAS_BROKER_TEMPLATEDIR`
+
+    ATLAS_BROKER_TEMPLATEDIR = "/templates"
+    UPS - user provided service to mount files into /templates
+    K8s - mount configmaps as files, etc..., Docker, etc..
+
+    2. P2 Support uri-format paths, e.g. [http://my-stuff/my-atlas-template.json](http://my-stuff/my-atlas-template.json) or github
 3. Include loaded templates with INFO level and also full json payload logging to broker logs (to help debugging).
 4. Always reload templates on startup (restart to deploy new templates)
 5. Template shoud be standard go-templates and support typical values/variable style replacements.
@@ -203,7 +216,7 @@ type Plan struct {
     Version         string                              `json:"version,omitempty"`
     Name            string                              `json:"name,omitempty"`
     Description     string                              `json:"description,omitempty"`
-    ApiKeys         []*mongodbatlas.ApiKey              `json:"apiKeys,omitempty"`
+    ApiKey          *mongodbatlas.ApiKey                `json:"apiKey,omitempty"`
     Project         *Project                            `json:"project,omitempty"`
     Clusters        []*mongodbatlas.Cluster             `json:"clusters,omitempty"`
     DatabaseUsers   []*mongodbatlas.DatabaseUser        `json:"databaseUsers,omitempty" yaml:"databaseUsers,omitempty"`
@@ -310,6 +323,9 @@ type Cluster struct {
 
 [Database_Users](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/database_users.go)
 
+
+{{embed 'https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/database_users.go#L37+L41' 'go')}}
+
 ```go
 // DatabaseUser represents MongoDB users in your cluster.
 type DatabaseUser struct {
@@ -366,7 +382,6 @@ When the broker gets a call to provision a plan, it will iterate through the var
 
 The OSB bind function is used to provision a new database user credential and connection information for an application using MongoDB. This usually happens when an app is deployed into a new environment. To support this, the broker will create new Atlas resources for the binding and return the connection information appropriately. 
 
-[TODO] Should we add the `Binding` type to the actual plan template?
 
 The `bind()` call maps to `DatabaseUserService.Create` then `ProjectIPWhiteListService.Create`, and 
 `unbind()` maps to `ProjectIPWhiteListService.Delete` then `DatabaseUserService.Delete` (note order change).
