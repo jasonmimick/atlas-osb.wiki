@@ -324,7 +324,7 @@ type Cluster struct {
 [Database_Users](https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/database_users.go)
 
 
-{{embed 'https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/database_users.go#L37+L41' 'go')}}
+{{embed 'https://github.com/mongodb/go-client-mongodb-atlas/blob/master/mongodbatlas/database_users.go#L37-L41' 'go')}}
 
 ```go
 // DatabaseUser represents MongoDB users in your cluster.
