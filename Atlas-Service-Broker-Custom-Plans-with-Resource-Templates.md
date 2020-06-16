@@ -226,6 +226,20 @@ type Settings struct {
 For example, to set the default role for any database users created via the bind() OSB operation,
 
 ```yaml
+# Your own plan.yaml
+name: MyPlan
+description: "This is a sample plan for a project, cluster, database user, and secure connection."
+apiKeys:
+- name: {{ .ProjectName }}-ApiKey
+  privateKey: {{ .PrivateKey }}
+  publicKey: {{ .PublicKey }}
+  orgId: {{ .OrgId }}
+project:
+  name: {{ .ProjectName }}
+  orgId: {{ .OrgId }}
+clusters:
+- name: {{ .ProjectName }}-Cluster
+  groupId: {{  .Plan.Project.ID }}
 settings:
   defaultBindingRoles:
   - name: "readAnyDatabase"
@@ -250,7 +264,6 @@ type Project struct {
 	Name         string  `json:"name,omitempty"`
 	ClusterCount int     `json:"clusterCount,omitempty"`
 	Created      string  `json:"created,omitempty"`
-	Links        []*Link `json:"links,omitempty"`
 	Bindings     []*Binding `json:"binding,omitempty"`     // Read-only!
 ```
 
@@ -333,6 +346,13 @@ type ProjectIPWhitelist struct {
 
 Each Plan instance is managed through the OSB provision, bind, unbind, and deprovision operations. 
 In this section we describe the relationship between a Plan's OSB operations and how the broker translates them to Atlas Client API calls.
+
+*TODO* Need to map CredHub/multikeys into Plan spec. Have 
+```
+apikeys.name = {{ .Broker.Credentials(.ApiKeyName) }}
+```
+???
+lookup into a dict with the creds loaded from the multi-key support.
 
 #### Provisioning& Deprovisioning
 
