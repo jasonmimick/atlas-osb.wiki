@@ -1,19 +1,14 @@
 # Introduction 
 
-Real-world production scenarios require the ability to manage many types of MongoDB Atlas resources, such as projects, db-users, and ip-whitelists along with multiple Atlas credentials (apikeys). 
+Atlas Service Broker (broker) Custom Plans with Resource Templates (CPT's) allow cluster administrators to manage real-world production scenarios on the MongoDB Atlas Platform. CPT plan's are templates of Atlas resources.
 
-Since the broker does not support any resources other than clusters, very basic db-user, and only a single apikey, users need to resort to other methods. This makes the broker difficult to use and severely hinders adoption. Removing these limitations opens up a wide variety of use-cases.
+Without CTP's the broker only supports very basic clusters, basic db-user through bind(), and only a single apikey. These limitations severely hinder adoption and do not support typical enterprise customer Atlas use cases.
 
-We propose adding the ability to manage arbitrary sets of Atlas resources with the broker. This design brings the broker inline with other similar api-automation tools such as Terraform (templates), Kubernetes (yaml, Helm/kustomize), and Cloud Formation (templates). 
-
-The solution leverages the existing Altas api resources and allows users to define a reusable packages of related Atlas resources. Cluster administrators can define their own "marketplace" plans consisting of any set of Atlas resources. By 
-"marketplace", we specifically mean the open service broker [catalog](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#catalog-management). This is available in Cloud Foundry, Kubernetes via [Service Catalog](https://github.com/kubernetes-sigs/service-catalog), and other modern containerized computing environments.
-
-Users can declarativley register plans with the broker and then manage the lifecycle via the OSB API (acting as a proxy for the Atlas API). More powerful though, is the ability publish plans which are templates. Cluster admins can publish plan templates and users can then create/bind/etc to instances of the plan. For example, a typical shop would publish a set of plan's comprised of projects for Dev, Stage, and Prod, along with database clusters, apikeys, db-users, etc. This solution provides a simple way to define such a package in a standards-based and widely-adopted format comprised of json or yaml files and templates. 
+CTP's use the existing Atlas API resources and allow users to define a reusable package of related Atlas resources known as a "plan". Cluster administrators can define and deploy these "marketplace plans" into an ASB instance. The plans are then available throug standard service broker [catalog](https://github.com/openservicebrokerapi/servicebroker/blob/master/spec.md#catalog-management) integration. This is available in Cloud Foundry, Kubernetes via [Service Catalog](https://github.com/kubernetes-sigs/service-catalog), and other modern containerized computing environments.
 
 # Problem
 
-The Atlas Service Broker (broker) implements the [osbapi](https://github.com/openservicebrokerapi) and, so, builds a catalog consisting of a set of "services" each with “plans”. By default, the broker creates a service for each Atlas cloud provider (aws, gcp, azure) and then for each of those a plan for each Atlas cluster size (M10, M20, …).  
+The broker implements the [osbapi](https://github.com/openservicebrokerapi) and, so, builds a catalog consisting of a set of "services" each with “plans”. By default, the broker creates a service for each Atlas cloud provider (aws, gcp, azure) and then for each of those a plan for each Atlas cluster size (M10, M20, …).  
 
 The broker also only supports a single api key, meaning users are limited to using the broker with existing Atlas projects (and database users, an ip whitelists, etc…).
 
@@ -309,7 +304,7 @@ Each plan will have at least one apikey associated with it. This is discovered b
    ```bash
    cf create-service myplan myinstance -c { "apikey" : { "publicApiKey" : ...}}
    ```
-   
+
 #### Provisioning& Deprovisioning
 
 When the broker gets a call to provision a plan, it will iterate through the various Atlas resources in the plan can call the corresponding service `Create` method. Similarily, when deprovisioning, the broker will delegate calls to the Atlas Go-client corresponding service `Delete` function.
