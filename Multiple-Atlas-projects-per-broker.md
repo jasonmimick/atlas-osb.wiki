@@ -48,10 +48,10 @@ When the broker is configured to use multiple apikeys the plans will then be enh
       
 #### Plan names
 
-Plans are uniquely defined by building a list of cloud providers and instance sizes filtered through a list allowed provider/sizes pairs. For each such pair and each Atlas project the broker will then create a `ServicePlan`.
+Plans are uniquely defined by building a list of instance sizes filtered through and a project name ("display name" from json-file). For each such pair and each Atlas project the broker will then create a `ServicePlan`.
 
 Plans are named according to the following convention:
-<provider>-<size>-<org>-<project>
+<size>-<project>
 
 Add a plan, e.g. "mongodb-atlas-azure-M10-MyProject" (The display name is used here, see below)
 
@@ -60,15 +60,16 @@ Follow these steps to add a new Atlas project & apikey:
 
 If you haven't yet deployed a Cloud Foundry app running the actual broker or created an actual cf service-broker yet, see the [Getting started](https://github.com/jasonmimick/atlas-osb/wiki/Getting-started-with-the-Atlas-Service-Broker-on-Cloud-Foundry) guide for installation of the broker. 
 
-*crib notes*
+*for example*
 ```bash
 cf push atlas-broker --docker-image quay.io/mongodb/mongodb-atlas-service-broker:latest --no-start
 cf set-env atlas-broker BROKER_HOST 0.0.0.0
 cf set-env atlas-broker BROKER_PORT 8080
-cf create-service-broker atlas-broker 'PUBLICKEY@PROJECTID' 'PRIVATEKEY' http://atlas-broker.apps.CF_DOMAIN
+cf set-env atlas-broker BROKER_ENABLE_AUTOPLANSFROMPROJECTS true
+cf create-service-broker atlas-broker '<broker.username>' '<broker.password>' http://atlas-broker.apps.CF_DOMAIN
 ```
 
-1. Create atlas project & apikey at cloud.mongodb.com
+1. Create atlas project & apikey at cloud.mongodb.com and configure which IP addresses can access your project (Network Access > IP Whitelist).
 
 2. Create credhub service instance which contains a JSON document which describes the Atlas projects and apikey you wish to use with a given instance of the Atlas Service Broker.
 
@@ -77,8 +78,8 @@ Copy the following sample JSON into a file, and save the file. For example, `my-
 ```json
 {
   "broker": {                           
-    "public_key": "admin",
-    "api_key": "admin"
+      "username": "admin",
+      "password": "admin"
   },
   "5ea6d37fff972e2d63e7e520": {         
     "public_key": "123456",
@@ -86,8 +87,8 @@ Copy the following sample JSON into a file, and save the file. For example, `my-
     "display_name": "test"              
   },
   "<ATLAS_PROJECT_ID>": {
-    "public_key": "<ATLAS_PUBLIC_APIKEY>"
-    "private_key": "<ATLAS_PRIVATE_APIKEY>"
+    "public_key": "<ATLAS_PUBLIC_APIKEY>",
+    "private_key": "<ATLAS_PRIVATE_APIKEY>",
     "display_name": "Blue Team Dev"     
   }
 }
