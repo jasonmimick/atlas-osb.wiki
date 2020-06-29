@@ -2,9 +2,7 @@ Welcome to the atlas-osb wiki!
 
 This project is a fork of the MongoDB Atlas Service Broker used for enhancements, testing, and production hardening.
 
-<span style="font-family:Papyrus; font-size:4em;">
-The latest development work is going in the in YMLPLANS branch.
-</span>
+**The latest development work is going in the in YMLPLANS branch**
 
 Please head over to the new [docs](https://github.com/jasonmimick/atlas-osb/tree/ymlplans/docs) folder in that branch.
 
