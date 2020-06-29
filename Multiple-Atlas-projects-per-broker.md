@@ -1,3 +1,14 @@
+:exclamation:
+**The latest development work is going in the in YMLPLANS branch**
+
+:pray: :point_down:
+
+Please use the new :notebook: [docs](https://github.com/jasonmimick/atlas-osb/tree/ymlplans/docs) folder in that branch.
+
+:warning:
+__*Consider these wiki pages obsolete - use the docs in the above branch until further notice.*__
+
+
 The Atlas service broker is typically deployed with a  
 single MongoDB Atlas programatic apikey. This apikey is associated  
 with an Atlas project. If you need to manage Atlas clusters which span more than one Atlas project  

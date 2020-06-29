@@ -6,6 +6,7 @@ This project is a fork of the MongoDB Atlas Service Broker used for enhancements
 **The latest development work is going in the in YMLPLANS branch**
 
 :pray: :point_down:
+
 Please use the new :notebook: [docs](https://github.com/jasonmimick/atlas-osb/tree/ymlplans/docs) folder in that branch.
 
 :warning:
