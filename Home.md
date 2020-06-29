@@ -2,7 +2,7 @@
 
 This project is a fork of the MongoDB Atlas Service Broker used for enhancements, testing, and production hardening.
 
-******The latest development work is going in the in YMLPLANS branch******
+**The latest development work is going in the in YMLPLANS branch**
 
 Please head over to the new [docs](https://github.com/jasonmimick/atlas-osb/tree/ymlplans/docs) folder in that branch.
 
